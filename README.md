@@ -87,6 +87,16 @@ Example workstation results from the illustrated guides: 93 recordings scanned s
 - [Build instructions](BUILD.md)
 - [Changelog](CHANGELOG.md)
 
+## TrailCam Suite in Action
+
+TrailCam Suite was developed to solve real-world challenges
+encountered while organizing and editing backyard wildlife
+recordings.
+
+Visit [Backyard Trail Cam](https://www.youtube.com/@BackyardTrailCam-NC)
+on YouTube to see wildlife video compilations and the
+practical use case behind these applications.
+
 ## License and feedback
 
 TrailCam Suite's original software is distributed under the [MIT License](LICENSE). Third-party tools retain their own licenses. See [DEPENDENCIES.md](DEPENDENCIES.md).
