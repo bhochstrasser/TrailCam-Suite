@@ -1,0 +1,119 @@
+# TrailCam Editor (TCE) — user guide
+
+[Home](../README.md) · [Installation](Installation.md) · [Dependencies](../DEPENDENCIES.md) · [Organizer guide](TCO-User-Guide.md)
+
+TCE is a manual, non-destructive editor for reviewing trail camera footage. Edit plans and session files reference originals; TCE never intentionally writes edited video data into the original files. Keep the originals available and backed up.
+
+## 1. Configure dependencies and load recordings
+
+A green check beside **VLC folder...** means VLC initialized. A green check beside **FFmpeg folder...** means both executables were found; runtime capabilities are checked later. If either is missing, browse to its installation folder. See [Dependencies](../DEPENDENCIES.md).
+
+Click **Select files...** and choose MP4 recordings (Shift-click for a range, Ctrl-click for individual files). Files are sorted by filename, so organize them first with TCO for chronological playback. Choose a separate **Output folder...** for individual clip exports.
+
+![Editor main window with video and queue](Screenshots/TCE-01-Main.png)
+
+Use the queue's **+** to add recordings without losing existing plans; **−** removes the selected recording from the session, not from disk. Duplicate file paths are skipped on addition. Review each recording using playback and the timeline.
+
+## 2. Trim and split
+
+Set the activity **Buffer** (0–5 seconds, default 2). Navigate with the timeline, the one-second seek buttons or approximate frame-step controls. Pause to inspect the frame before marking.
+
+- **Arrival (A):** set where activity begins; keep the selected buffer before it.
+- **Departure (D):** set where activity ends; retain the selected buffer after it.
+- **Gap start (I)** and **Gap end (O):** mark an unwanted interval between activity. The buffer is kept on either side; very short gaps may not remove any footage.
+- **New gap (G):** begin another gap; select an existing gap to change its boundaries or use **Remove gap**. **Reset changes** restores the full recording.
+
+![Nighttime deer recording with a trimmed timeline](Screenshots/TCE-02-Trim.png)
+
+Green timeline regions are retained; the darker regions are omitted. The colored markers identify boundaries. Multiple gaps allow one source clip to yield several retained intervals.
+
+![Split recording with an internal omitted interval](Screenshots/TCE-03-Split.png)
+
+## 3. Review the queue
+
+Use **Accept & next** to approve the current plan, or **Exclude & next** to omit the recording from output. Both advance to the next recording when available. Exclusion never deletes the source. **Undo approval** returns the selected recording to pending while preserving its draft plan.
+
+![Reviewed queue with mixed decisions](Screenshots/TCE-04-ReviewedQueue.png)
+
+| Queue marker | Meaning |
+| --- | --- |
+| `o` | Pending |
+| `+` | Approved full recording |
+| `~` | Approved edited recording |
+| `X` | Excluded |
+| `[H]` | Filename, size and last-write time match prior history (not a content hash) |
+
+Review all files before finalizing or compiling. **Batch statistics** reports approvals, retained runtime, omitted footage, review time and historical finalization figures. The 35–40-minute target is a reference, not an enforced output limit.
+
+![Batch statistics example](Screenshots/TCE-05-Statistics.png)
+
+## 4. Save and resume sessions
+
+Use **Save session** (Ctrl+S) to store a `.tce` file. **File > Save session as** saves a separate copy. Open via **Open session**, recent sessions, or double-click a registered `.tce` file. The session format stores paths, source fingerprints, edit plans and relevant settings, not the footage itself. It checks source file size and last-write timestamps; when files move, relink to matching originals. Sessions with missing or changed originals cannot be resumed until verified. Version 1 and 2 session formats are supported; new saves use format 2.
+
+Unsaved changes are periodically snapshotted for recovery while a session is active. If TCE detects a recovery snapshot at startup, it can offer recovery or discard; recovery does not overwrite the named project. Save manually as well. Only one instance can own the recovery lock. Local successful-run history warns about previously reviewed sources without automatically skipping them.
+
+## 5. Finalize individual clips (optional)
+
+Choose an output folder separate from the sources. Select **NVENC + CPU fallback** or **CPU only**, worker count (1, 2 or 4) and match-source, fixed or custom bitrate. Click **Finalize batch** after reviewing all recordings.
+
+Full approved recordings are copied unchanged. Trimmed or split segments are encoded as H.264 using the selected encoder; existing output names are never overwritten. Excluded recordings produce no files. Edited clips get descriptive suffixes. Finalization is useful for sharing individual recordings or using a separate video editor. It is **not** required before direct compilation.
+
+## 6. Compile one finished video
+
+After approving or excluding each recording, choose **Compile video...**. Direct compilation reads original recordings according to the approved editing plans. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
+
+![Compilation dialog](Screenshots/TCE-06-CompileOptions.png)
+
+| Option | Behavior |
+| --- | --- |
+| H.264 / HEVC / AV1 | Selected NVIDIA NVENC encoder; requires compatible GPU and driver |
+| Default video bitrate | 6 / 4 / 3 Mbps respectively (average targets, not exact output sizes) |
+| Workers | 1–8, default 4; choose lower counts if hardware or driver limits are reached |
+| Opening / closing fades | Optional fade from / to black |
+| Between-date transitions | Optional fade through black between consecutive recording dates |
+| Matching audio fades | Apply audio fades to selected video transitions |
+| Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds per side; shortened for very short segments |
+
+Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, mono AAC at 48 kHz / 192 kbps. Clips are scaled and padded to fit without stretching; missing audio is replaced by silence. Temporary normalized segments are joined by video stream copy, with a continuous AAC audio encode. No separately finalized clips are needed.
+
+![Active compilation and progress](Screenshots/TCE-07-Compiling.png)
+
+The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. Larger discrepancies require reviewing the clip endpoints. Direct compilation has no CPU or codec fallback. Use an NVENC-capable FFmpeg build and supported hardware.
+
+![Successful compilation report](Screenshots/TCE-08-CompileComplete.png)
+
+Example: 85 retained segments, three excluded sources, H.264 at 6 Mbps, 28:38.083 runtime and 1.36 GB output, compiled in 3:45.313 on the development workstation. Actual speed and size depend on the inputs and hardware.
+
+## 7. Cancellation, logs and storage
+
+Compilation and individual finalization use temporary staging folders in the destination location. Allow extra free disk space for temporary files and the final output. Cancel before publication; temporary files from canceled jobs are removed when possible. Failures can retain staging files for diagnosis. If individual finalization fails during publication, some new clips may already have been published; consult the report. Existing files are not overwritten by normal output publication.
+
+Use the Reports menu to inspect compilation/finalization reports, export batch statistics or open log/history folders as appropriate. Logs and history are local under `%LOCALAPPDATA%\TrailCamEditor` and can include personal source/output paths. Review before sharing.
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Play / pause | Space |
+| Mute | M |
+| Seek one second | Left / Right |
+| Approximate previous / next frame | Comma / Period |
+| Previous / next recording | Ctrl+Left / Ctrl+Right |
+| Arrival / departure | A / D |
+| Gap start / end / new gap | I / O / G |
+| Reset edits | R |
+| Accept / exclude | Enter / X |
+| Undo approval | Ctrl+Z |
+| New / open / save session | Ctrl+N / Ctrl+O / Ctrl+S |
+| Save session as | Ctrl+Shift+S |
+
+## Troubleshooting
+
+- **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
+- **FFmpeg missing:** select the folder containing both executable files.
+- **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.
+- **Source duration mismatch:** reopen the clip, inspect boundaries and adjust the retained endpoint to actual video if necessary.
+- **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
+
+![About dialog with runtime dependencies](Screenshots/TCE-09-About.png)

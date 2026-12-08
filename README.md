@@ -1,0 +1,94 @@
+# TrailCam Suite
+
+**Organize, review and compile trail camera recordings on Windows.**
+
+![TrailCam Editor displaying a deer at night with a marked editing timeline](Documentation/Screenshots/TCE-02-Trim.png)
+
+TrailCam Suite is a pair of lightweight, native C++23 Windows applications developed by Bryan Hochstrasser in collaboration with ChatGPT. It began with a practical problem: wireless transfers can rename trail camera videos or obscure their original recording order, even when the camera has burned the date and time into the picture.
+
+TrailCam Organizer reads that visible timestamp using optical character recognition (OCR). TrailCam Editor then helps you review the resulting chronological clips, remove unwanted footage without modifying the originals, and produce a single wildlife video.
+
+[Downloads and releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) · [Installation](Documentation/Installation.md) · [Build from source](BUILD.md) · [MIT license](LICENSE)
+
+## Two applications, one workflow
+
+| TrailCam Organizer (TCO) | TrailCam Editor (TCE) |
+| --- | --- |
+| Read burned-in timestamps from MP4 recordings | Review MP4 recordings in chronological filename order |
+| Configure reusable camera-specific OCR crop profiles | Mark arrival, departure and multiple inactive gaps |
+| Scan in parallel, review and export results as CSV | Approve, exclude, trim and split non-destructively |
+| Copy or rename to timestamp-based filenames | Save sessions, recover unsaved edits and track history |
+| Skip existing destination names instead of overwriting | Finalize individual clips or compile one MP4 directly |
+
+### 1. Organize recordings
+
+![TCO scan results with timestamp-based filenames](Documentation/Screenshots/TCO-03-ScanComplete.png)
+
+TCO extracts the first video frame with FFmpeg, crops the timestamp region and recognizes the date and time with Tesseract. The filename format is `YYYY-MM-DD_HH-MM-SS.mp4`. You can review the results before writing anything. Copy mode keeps the source recordings intact; rename-in-place mode intentionally changes their filenames.
+
+![TCO enhanced OCR preview and adjustable crop](Documentation/Screenshots/TCO-05-OCRPreview.png)
+
+### 2. Review and edit
+
+TCE provides embedded VLC playback, timeline scrubbing, approximate frame stepping, configurable activity buffers, color-coded decisions and session saving. Remove recordings from the queue without deleting them from disk. All editing decisions are stored separately from the footage.
+
+[Illustrated TCO guide](Documentation/TCO-User-Guide.md) · [Illustrated TCE guide](Documentation/TCE-User-Guide.md)
+
+### 3. Compile a finished video
+
+![TCE direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions.png)
+
+Compile approved footage directly from the originals, without first exporting individual edited clips. Choose H.264, HEVC or AV1 via NVIDIA NVENC; set bitrate, parallel workers and optional opening, closing and between-date fades. Output is normalized to 1920 × 1080, 29.97 fps with continuous mono AAC audio (48 kHz, 192 kbps).
+
+Direct compilation currently **requires a compatible NVIDIA GPU** and FFmpeg build. Individual clip finalization supports CPU H.264 encoding or NVENC with CPU fallback.
+
+## Requirements
+
+| Requirement | TCO | TCE |
+| --- | :---: | :---: |
+| Windows 10/11 x64 | Yes | Yes |
+| FFmpeg | Yes | Yes |
+| FFprobe (beside FFmpeg) | — | Yes |
+| Tesseract OCR with English data | Yes | — |
+| VLC 3.x (64-bit) | — | Yes |
+| NVIDIA GPU with selected NVENC codec | — | Direct compilation only |
+
+External tools are installed separately. See [dependencies and setup](DEPENDENCIES.md) for download links and checks. No cloud account, subscription or internet connection is required for normal local operation. No Python, .NET or Electron framework is required by the applications.
+
+## Quick start
+
+1. Download `TrailCamSuite-1.0.0-x64-Setup.exe` from [GitHub Releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) when available. Alternatively, build it from source.
+2. Install either application or both; install the required external tools separately.
+3. In TCO, open **Settings**, test dependencies and calibrate the timestamp crop on a representative recording. Select a source folder and a separate destination folder, then **Scan Files**. Review results before **Process Files**.
+4. In TCE, locate VLC and FFmpeg if needed, select the organized MP4 files, review and approve or exclude each recording. Save a `.tce` session.
+5. Choose **Finalize batch** for individual output clips or **Compile video** for one MP4.
+
+## Lightweight by design
+
+The initial release build has approximately 1.8 MiB of combined application executables and an installation footprint of about 8.5 MB, excluding separately installed tools, temporary processing files, recordings and user data.
+
+Example workstation results from the illustrated guides: 93 recordings scanned successfully in 10.5 seconds; 85 retained segments compiled into a 28:38 video in 3:45 using H.264 NVENC at 6 Mbps. These are examples, not performance guarantees.
+
+## Current scope and limitations
+
+- TCO supports MP4 footage with a readable timestamp in the `YYYY/MM/DD HH:MM:SS` format. Crop settings are configurable, but other timestamp formats are not yet supported.
+- TCE review uses chronological filenames; direct compilation requires the exact TCO timestamp filename format and unique approved recording timestamps.
+- Direct compilation currently uses NVIDIA NVENC only; there is no automatic CPU or codec fallback for that operation. AV1 requires hardware that supports AV1 encoding.
+- Editing is manual; automatic animal detection is not included in 1.0.
+- Sessions refer to the original files rather than embedding footage. Retain your originals and backups.
+- Installer and application startup have been tested on two Windows computers; end-to-end processing on a second computer and a fresh OS installation have not been fully validated.
+
+## Documentation
+
+- [Installation, upgrades and uninstallation](Documentation/Installation.md)
+- [TrailCam Organizer user guide](Documentation/TCO-User-Guide.md)
+- [TrailCam Editor user guide](Documentation/TCE-User-Guide.md)
+- [Dependencies and third-party licenses](DEPENDENCIES.md)
+- [Build instructions](BUILD.md)
+- [Changelog](CHANGELOG.md)
+
+## License and feedback
+
+TrailCam Suite's original software is distributed under the [MIT License](LICENSE). Third-party tools retain their own licenses. See [DEPENDENCIES.md](DEPENDENCIES.md).
+
+Questions, reproducible bugs and ideas are welcome via [GitHub Issues](https://github.com/bhochstrasser/TrailCam-Suite/issues). Please omit personal paths and recordings from reports unless you intend to share them. Contributions are welcome; support is provided on a best-effort basis.
