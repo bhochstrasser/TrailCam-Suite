@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="TrailCamEditor.vcxproj" Id="79110e34-80bc-48cf-a7dc-11b0618b9b9e" />
+</Solution>

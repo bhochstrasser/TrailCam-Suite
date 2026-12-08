@@ -1,0 +1,50 @@
+# TrailCam Suite - Visual Studio and local build artifacts
+.vs/
+*.vcxproj.user
+*.suo
+*.user
+*.aps
+*.VC.db
+*.VC.opendb
+ipch/
+
+# Build outputs (both projects and nested intermediate directories)
+x64/
+x86/
+[Dd]ebug/
+[Rr]elease/
+/TrailCamOrganizer/TrailCam.05f1274a/
+*.obj
+*.iobj
+*.ipdb
+*.pdb
+*.idb
+*.ilk
+*.pch
+*.ipch
+*.res
+*.tlog
+*.lastbuildstate
+*.exe.recipe
+*.obj.dt.*
+*.FileListAbsolute.txt
+*.log
+*.exe
+
+# Superseded development snapshots and notes
+/TrailCamEditor/TrailCamEditor-0.6.cpp
+/TrailCamOrganizer/README-Phase*.txt
+/TrailCamOrganizer/README-RC*.txt
+/TrailCamOrganizer/VersionInfo-RC*.rc.txt
+
+# Local testing and user data
+TestVideos/
+SortedVideos/
+Sessions/
+CompileLogs/
+.TCE-compile-*/
+*.tce
+*.mp4
+
+# Installer generated output (keep .iss source)
+/Installer/Output/

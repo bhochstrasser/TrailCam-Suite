@@ -1,0 +1,8 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/" />
+  <Project Path="TrailCamOrganizer.vcxproj" Id="05f1274a-42fe-4d9a-b3cb-49719f055895" />
+</Solution>
