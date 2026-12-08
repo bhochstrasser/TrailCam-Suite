@@ -57,7 +57,7 @@ External tools are installed separately. See [dependencies and setup](DEPENDENCI
 
 ## Quick start
 
-1. Download `TrailCamSuite-1.0.0-x64-Setup.exe` from [GitHub Releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) when available. Alternatively, build it from source.
+1. Download the Windows x64 installer from the [latest GitHub release](https://github.com/bhochstrasser/TrailCam-Suite/releases/latest). Alternatively, build it from source.
 2. Install either application or both; install the required external tools separately.
 3. In TCO, open **Settings**, test dependencies and calibrate the timestamp crop on a representative recording. Select a source folder and a separate destination folder, then **Scan Files**. Review results before **Process Files**.
 4. In TCE, locate VLC and FFmpeg if needed, select the organized MP4 files, review and approve or exclude each recording. Save a `.tce` session.

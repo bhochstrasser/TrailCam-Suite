@@ -14,6 +14,8 @@ Click **Select files...** and choose MP4 recordings (Shift-click for a range, Ct
 
 Use the queue's **+** to add recordings without losing existing plans; **−** removes the selected recording from the session, not from disk. Duplicate file paths are skipped on addition. Review each recording using playback and the timeline.
 
+Starting with TCE 1.0.1, FFprobe checks for recordings whose container duration extends more than 250 ms beyond available video. When metadata supports a safe correction, the timeline ends at the actual video endpoint; compatible approvals are preserved. Explicit editing markers beyond that endpoint require review. Automatic changes made during review are logged in `%LOCALAPPDATA%\TrailCamEditor\DurationAdjustments.log`. Save the session to retain corrections.
+
 ## 2. Trim and split
 
 Set the activity **Buffer** (0–5 seconds, default 2). Navigate with the timeline, the one-second seek buttons or approximate frame-step controls. Pause to inspect the frame before marking.
@@ -79,7 +81,7 @@ Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, mono AAC at 48 kHz / 192 kbp
 
 ![Active compilation and progress](Screenshots/TCE-07-Compiling.png)
 
-The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. Larger discrepancies require reviewing the clip endpoints. Direct compilation has no CPU or codec fallback. Use an NVENC-capable FFmpeg build and supported hardware.
+The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. In TCE 1.0.1, compatible older plans can also be shortened automatically during compilation preflight; corrections are logged in `duration-warnings.txt` and applied to the live session after successful compilation. Explicit markers beyond the available footage or ambiguous metadata still require manual review. Save the corrected session. Direct compilation has no CPU or codec fallback. Use an NVENC-capable FFmpeg build and supported hardware.
 
 ![Successful compilation report](Screenshots/TCE-08-CompileComplete.png)
 
@@ -113,7 +115,7 @@ Use the Reports menu to inspect compilation/finalization reports, export batch s
 - **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
 - **FFmpeg missing:** select the folder containing both executable files.
 - **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.
-- **Source duration mismatch:** reopen the clip, inspect boundaries and adjust the retained endpoint to actual video if necessary.
+- **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
 - **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
 
 ![About dialog with runtime dependencies](Screenshots/TCE-09-About.png)

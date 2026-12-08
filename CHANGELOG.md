@@ -2,9 +2,25 @@
 
 [Home](README.md)
 
-## 1.0.0 — Initial production baseline (2026-12-08)
+## 1.0.1 — Maintenance update
 
-Application file and product version: `1.0.0.0`. This records the initial validated baseline, not a claim that the GitHub release has already been published.
+Suite installer version: `1.0.1` (file/product version `1.0.1.0`). TrailCam Editor: `1.0.1.0`. TrailCam Organizer remains `1.0.0.0`.
+
+### TrailCam Editor
+
+- Correct the editing timeline when FFprobe confirms that a matching container duration extends more than 250 ms beyond the actual video stream, where stream metadata permits a safe correction.
+- Preserve full-recording approvals and safely constrain compatible existing plans, including at compilation preflight. Explicit markers beyond available video still require manual review.
+- Cache source timing probes during review and log automatic duration adjustments. Compilation rechecks source metadata and recalculates frame and audio sample counts after corrections.
+- Retain the existing short-tail padding tolerance and original-file protection. Session format 2 remains unchanged; existing version 1 and 2 sessions remain supported.
+- Individual full-clip finalization continues to copy original files unchanged.
+
+### Installer
+
+- Increment the suite version without changing the installer AppId or installed executable names. TCO is unchanged.
+
+## 1.0.0 — Initial production release (2026-12-08)
+
+Application file and product version: `1.0.0.0`. This is the initial published release.
 
 ### TrailCam Organizer
 
