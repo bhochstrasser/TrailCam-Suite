@@ -2,8 +2,8 @@
 // If a VERSIONINFO resource already exists, replace that block instead of adding a second.
 #include <winver.h>
 1 VERSIONINFO
- FILEVERSION 1,0,1,0
- PRODUCTVERSION 1,0,1,0
+ FILEVERSION 1,0,2,0
+ PRODUCTVERSION 1,0,2,0
  FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
  FILEFLAGS 0
  FILEOS VOS_NT_WINDOWS32
@@ -16,12 +16,12 @@ BEGIN
   BEGIN
    VALUE "CompanyName", "Bryan Hochstrasser\0"
    VALUE "FileDescription", "TrailCam Editor\0"
-   VALUE "FileVersion", "1.0.1.0\0"
+   VALUE "FileVersion", "1.0.2.0\0"
    VALUE "InternalName", "TCE\0"
    VALUE "LegalCopyright", "Copyright (c) 2026 Bryan Hochstrasser\0"
    VALUE "OriginalFilename", "TCE.exe\0"
    VALUE "ProductName", "TrailCam Suite\0"
-   VALUE "ProductVersion", "1.0.1.0\0"
+   VALUE "ProductVersion", "1.0.2.0\0"
   END
  END
  BLOCK "VarFileInfo"
