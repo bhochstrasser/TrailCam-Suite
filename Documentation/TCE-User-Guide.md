@@ -67,7 +67,7 @@ Full approved recordings are copied unchanged. Trimmed or split segments are enc
 
 After approving or excluding each recording, choose **Compile video...**. Direct compilation reads original recordings according to the approved editing plans. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
 
-![TCE 1.0.2 compilation dialog with CUDA decoding, audio channels and NVENC presets](Screenshots/TCE-06-CompileOptions.png)
+![TCE 1.0.2 compilation dialog with CUDA decoding, audio channels and NVENC presets](Screenshots/TCE-06-CompileOptions-1.0.2.png)
 
 | Option | Behavior |
 | --- | --- |

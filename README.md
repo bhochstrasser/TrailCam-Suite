@@ -35,7 +35,7 @@ TCE provides embedded VLC playback, timeline scrubbing, approximate frame steppi
 
 ### 3. Compile a finished video
 
-![TCE 1.0.2 direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions.png)
+![TCE 1.0.2 direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions-1.0.2.png)
 
 Compile approved footage directly from the originals, without first exporting individual edited clips. Choose H.264, HEVC or AV1 via NVIDIA NVENC; select a video bitrate, parallel worker count, P5 (Balanced) or P7 (Maximum Quality) preset, and optional CUDA hardware decoding with automatic CPU decoding fallback. Configure opening, closing and between-date fades, with optional matching audio fades. Output is normalized to 1920 × 1080, 29.97 fps with continuous mono or stereo AAC audio (48 kHz, 192 kbps). Encoding preferences are remembered.
 
