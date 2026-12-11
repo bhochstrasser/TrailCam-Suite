@@ -51,7 +51,9 @@ Review all files before finalizing or compiling. **Batch statistics** reports ap
 
 ## 4. Save and resume sessions
 
-Use **Save session** (Ctrl+S) to store a `.tce` file. **File > Save session as** saves a separate copy. Open via **Open session**, recent sessions, or double-click a registered `.tce` file. The session format stores paths, source fingerprints, edit plans and relevant settings, not the footage itself. It checks source file size and last-write timestamps; when files move, relink to matching originals. Sessions with missing or changed originals cannot be resumed until verified. Version 1 and 2 session formats are supported; new saves use format 2.
+Use **Save session** (Ctrl+S) to store a `.tce` file. **File > Save session as** saves a separate copy. Open via **Open session**, recent sessions, or double-click a registered `.tce` file. The session format stores paths, source fingerprints, edit plans and relevant settings, not the footage itself. It checks source file size and last-write timestamps; when files move, relink to matching originals. Sessions with missing or changed originals cannot be resumed until verified.
+
+Version 1 and 2 session formats are supported; new saves use format 2.
 
 Unsaved changes are periodically snapshotted for recovery while a session is active. If TCE detects a recovery snapshot at startup, it can offer recovery or discard; recovery does not overwrite the named project. Save manually as well. Only one instance can own the recovery lock. Local successful-run history warns about previously reviewed sources without automatically skipping them.
 
@@ -65,33 +67,59 @@ Full approved recordings are copied unchanged. Trimmed or split segments are enc
 
 After approving or excluding each recording, choose **Compile video...**. Direct compilation reads original recordings according to the approved editing plans. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
 
-![Compilation dialog](Screenshots/TCE-06-CompileOptions.png)
+![TCE 1.0.2 compilation dialog with CUDA decoding, audio channels and NVENC presets](Screenshots/TCE-06-CompileOptions.png)
 
 | Option | Behavior |
 | --- | --- |
 | H.264 / HEVC / AV1 | Selected NVIDIA NVENC encoder; requires compatible GPU and driver |
 | Default video bitrate | 6 / 4 / 3 Mbps respectively (average targets, not exact output sizes) |
-| Workers | 1–8, default 4; choose lower counts if hardware or driver limits are reached |
+| Workers | 1–8, default 4; lower counts may improve efficiency or leave more CPU resources available |
+| Audio channels | Mono (1 channel) or Stereo (2 channels); mono is the factory default |
+| NVENC preset | P5 (Balanced, factory default) or P7 (Maximum Quality); actual quality and speed depend on footage and hardware |
+| CUDA hardware decoding (CPU fallback) | Optional NVIDIA hardware decoding; retries with CPU decoding if the CUDA attempt fails. Initially disabled. NVENC video encoding remains required. |
 | Opening / closing fades | Optional fade from / to black |
 | Between-date transitions | Optional fade through black between consecutive recording dates |
 | Matching audio fades | Apply audio fades to selected video transitions |
 | Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds per side; shortened for very short segments |
 
-Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, mono AAC at 48 kHz / 192 kbps. Clips are scaled and padded to fit without stretching; missing audio is replaced by silence. Temporary normalized segments are joined by video stream copy, with a continuous AAC audio encode. No separately finalized clips are needed.
+Compilation preferences are remembered, including CUDA decoding, audio channels and the NVENC preset. Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, with mono or stereo AAC at 48 kHz / 192 kbps. Clips are scaled and padded to fit without stretching. Audio is normalized to the selected channel layout, and missing audio is replaced by silence. Stereo output does not create genuine stereo information from a mono source. Temporary normalized segments are joined by video stream copy, with a continuous AAC audio encode. No separately finalized clips are needed.
+
+CUDA decoding can reduce CPU load. More workers do not necessarily improve performance; start with a modest count and benchmark on your system. On the development workstation (Intel Core i7-10700K and NVIDIA GeForce RTX 4070 SUPER), three CUDA workers gave the fastest tested short-session compilation, while one worker used less CPU in observed snapshots and was suitable for background processing. This is not a universal recommendation for all hardware.
 
 ![Active compilation and progress](Screenshots/TCE-07-Compiling.png)
 
-The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. In TCE 1.0.1, compatible older plans can also be shortened automatically during compilation preflight; corrections are logged in `duration-warnings.txt` and applied to the live session after successful compilation. Explicit markers beyond the available footage or ambiguous metadata still require manual review. Save the corrected session. Direct compilation has no CPU or codec fallback. Use an NVENC-capable FFmpeg build and supported hardware.
+The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. Since TCE 1.0.1, compatible older plans can also be shortened automatically during compilation preflight; corrections are logged in `duration-warnings.txt` and applied to the live session after successful compilation.
 
-![Successful compilation report](Screenshots/TCE-08-CompileComplete.png)
+Explicit markers beyond the available footage or ambiguous metadata still require manual review. Save the corrected session. Direct compilation requires an NVENC-capable FFmpeg build and supported hardware. CUDA fallback is for decoding only; there is no automatic CPU video encoding or codec fallback for direct compilation.
 
-Example: 85 retained segments, three excluded sources, H.264 at 6 Mbps, 28:38.083 runtime and 1.36 GB output, compiled in 3:45.313 on the development workstation. Actual speed and size depend on the inputs and hardware.
+![Successful TCE 1.0.2 compilation report](Screenshots/TCE-08-CompileComplete.png)
+
+Production example: 78 retained segments, five excluded recordings, AV1 at 5 Mbps, P5, three workers, CUDA decoding and mono audio. The 27:22.975 video compiled in 2:39.359, with a reported output size of 1.106849 GB (10.31× real time) and zero CUDA retries or CPU fallbacks. Actual speed and size depend on the inputs and hardware.
 
 ## 7. Cancellation, logs and storage
 
 Compilation and individual finalization use temporary staging folders in the destination location. Allow extra free disk space for temporary files and the final output. Cancel before publication; temporary files from canceled jobs are removed when possible. Failures can retain staging files for diagnosis. If individual finalization fails during publication, some new clips may already have been published; consult the report. Existing files are not overwritten by normal output publication.
 
 Use the Reports menu to inspect compilation/finalization reports, export batch statistics or open log/history folders as appropriate. Logs and history are local under `%LOCALAPPDATA%\TrailCamEditor` and can include personal source/output paths. Review before sharing.
+
+### Session compilation history (TCE 1.0.2 and later)
+
+Open a saved session and select **Reports > Session compilation history...** to see its recorded compilation attempts, including successful, canceled and failed runs. The history uses the saved session path; moving or renaming a session may prevent its earlier attempts from appearing automatically. Earlier log folders remain accessible, but compilation attempts from versions before 1.0.2 are not automatically associated with the session.
+
+![Session compilation history with sortable columns and selected compilation details](Screenshots/TCE-10-CompileHistory.png)
+
+Click a column heading to sort the table. Select an attempt to see its output path, encoding settings, audio format, fade settings, runtime, frame count, decoding statistics and phase timings, as available. The dialog remembers its window placement and column widths.
+
+| Action | Behavior |
+| --- | --- |
+| Open log folder | Open the selected attempt's diagnostic folder |
+| View summary | Open its recorded summary report |
+| Open output folder | Open the destination folder when available |
+| Play video | Open the completed output using the registered video player when available |
+
+New compilation logs are organized under `%LOCALAPPDATA%\TrailCamEditor\CompileLogs` in uniquely named folders containing the session name and compilation start timestamp. Each run has its own folder; successful runs also have a corresponding session snapshot under `CompileHistory`.
+
+Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` and, when applicable, `duration-warnings.txt`. Individual segment commands, encoder logs and validation diagnostics are placed in the `Segments` subfolder. The encoding progress watchdog helps stop stalled encoding processes; consult the summary and segment logs if a run fails.
 
 ## Keyboard shortcuts
 
@@ -115,7 +143,8 @@ Use the Reports menu to inspect compilation/finalization reports, export batch s
 - **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
 - **FFmpeg missing:** select the folder containing both executable files.
 - **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.
-- **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
+- **CUDA decoding fails or retries:** inspect the selected compilation's logs. TCE can retry with CPU decoding; disable CUDA or reduce workers if necessary. A compatible NVENC encoder is still required.
+- **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 and later can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
 - **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
 
 ![About dialog with runtime dependencies](Screenshots/TCE-09-About.png)

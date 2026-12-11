@@ -5,7 +5,6 @@
 ![TrailCam Editor displaying a deer at night with a marked editing timeline](Documentation/Screenshots/TCE-02-Trim.png)
 
 TrailCam Suite is a pair of lightweight, native C++23 Windows applications developed by Bryan Hochstrasser in collaboration with ChatGPT. It began with a practical problem: wireless transfers can rename trail camera videos or obscure their original recording order, even when the camera has burned the date and time into the picture.
-
 TrailCam Organizer reads that visible timestamp using optical character recognition (OCR). TrailCam Editor then helps you review the resulting chronological clips, remove unwanted footage without modifying the originals, and produce a single wildlife video.
 
 [Downloads and releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) · [Installation](Documentation/Installation.md) · [Build from source](BUILD.md) · [MIT license](LICENSE)
@@ -36,11 +35,17 @@ TCE provides embedded VLC playback, timeline scrubbing, approximate frame steppi
 
 ### 3. Compile a finished video
 
-![TCE direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions.png)
+![TCE 1.0.2 direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions.png)
 
-Compile approved footage directly from the originals, without first exporting individual edited clips. Choose H.264, HEVC or AV1 via NVIDIA NVENC; set bitrate, parallel workers and optional opening, closing and between-date fades. Output is normalized to 1920 × 1080, 29.97 fps with continuous mono AAC audio (48 kHz, 192 kbps).
+Compile approved footage directly from the originals, without first exporting individual edited clips. Choose H.264, HEVC or AV1 via NVIDIA NVENC; select a video bitrate, parallel worker count, P5 (Balanced) or P7 (Maximum Quality) preset, and optional CUDA hardware decoding with automatic CPU decoding fallback. Configure opening, closing and between-date fades, with optional matching audio fades. Output is normalized to 1920 × 1080, 29.97 fps with continuous mono or stereo AAC audio (48 kHz, 192 kbps). Encoding preferences are remembered.
 
-Direct compilation currently **requires a compatible NVIDIA GPU** and FFmpeg build. Individual clip finalization supports CPU H.264 encoding or NVENC with CPU fallback.
+Direct compilation **requires a compatible NVIDIA GPU** and FFmpeg build for NVENC encoding. CUDA fallback applies to decoding only; it does not replace NVENC encoding with CPU encoding. Individual clip finalization supports CPU H.264 encoding or NVENC with CPU fallback.
+
+### 4. Review compilation history
+
+![TCE 1.0.2 session compilation history](Documentation/Screenshots/TCE-10-CompileHistory.png)
+
+Open **Reports > Session compilation history...** for a saved session to review successful, canceled and failed compilation attempts recorded by TCE 1.0.2 and later. Sort the history by date, status, codec, bitrate, decoding mode, workers, elapsed time or output size. Access the selected attempt's logs, summary, output folder and completed video directly. Human-readable log folders and separate segment diagnostics make troubleshooting easier.
 
 ## Requirements
 
@@ -67,13 +72,13 @@ External tools are installed separately. See [dependencies and setup](DEPENDENCI
 
 The initial release build has approximately 1.8 MiB of combined application executables and an installation footprint of about 8.5 MB, excluding separately installed tools, temporary processing files, recordings and user data.
 
-Example workstation results from the illustrated guides: 93 recordings scanned successfully in 10.5 seconds; 85 retained segments compiled into a 28:38 video in 3:45 using H.264 NVENC at 6 Mbps. These are examples, not performance guarantees.
+Example workstation results from the illustrated guides: 93 recordings scanned successfully in 10.5 seconds; with TCE 1.0.2, 78 retained segments compiled into a 27:22.975 video in 2:39.359 using AV1 NVENC at 5 Mbps, P5, CUDA decoding and three workers. The compilation ran at 10.31× real time on an Intel Core i7-10700K / NVIDIA GeForce RTX 4070 SUPER workstation. These are examples, not performance guarantees.
 
 ## Current scope and limitations
 
 - TCO supports MP4 footage with a readable timestamp in the `YYYY/MM/DD HH:MM:SS` format. Crop settings are configurable, but other timestamp formats are not yet supported.
 - TCE review uses chronological filenames; direct compilation requires the exact TCO timestamp filename format and unique approved recording timestamps.
-- Direct compilation currently uses NVIDIA NVENC only; there is no automatic CPU or codec fallback for that operation. AV1 requires hardware that supports AV1 encoding.
+- Direct compilation uses NVIDIA NVENC for video encoding. Optional CUDA hardware decoding falls back to CPU decoding if needed; there is no automatic CPU video encoding or codec fallback for direct compilation. AV1 requires hardware that supports AV1 encoding.
 - Editing is manual; automatic animal detection is not included in 1.0.
 - Sessions refer to the original files rather than embedding footage. Retain your originals and backups.
 - Installer and application startup have been tested on two Windows computers; end-to-end processing on a second computer and a fresh OS installation have not been fully validated.
