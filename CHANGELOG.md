@@ -2,6 +2,28 @@
 
 [Home](README.md)
 
+## 1.0.3 — Persistent activity buffer and global compilation history
+
+Suite installer version: `1.0.3` (file/product version `1.0.3.0`). TrailCam Editor: `1.0.3.0`. TrailCam Organizer remains `1.0.0.0`.
+
+### TrailCam Editor
+
+- Remember the last selected activity buffer (0–5 seconds) across clips, sessions and restarts. A fresh profile defaults to two seconds. Previously edited, approved or excluded clips retain their saved buffer; existing approved intervals are not retroactively changed.
+- Add global compilation history under Reports > Compilation history, available even with no session loaded. Retain the current-session view.
+- Group attempts by recorded full session path; show sortable attempt counts, latest attempt status and last successful compilation separately. Drill down into any session and select individual attempts, then return to the global list without changing the editing session.
+- Preserve existing attempt statistics and log, summary, output-folder and video actions. Remember history scope, window placement and per-view column widths.
+- Include older or untitled records as separate unlinked entries when the logs contain usable information; do not infer session identity or missing statuses from folder names.
+- Preserve session format compatibility, original-file protection and existing direct compilation behavior. No new dependencies or AVI recovery integration.
+
+### Build and installer
+
+- Correct the Debug x64 static C++ runtime to `/MTd`; Release x64 retains `/MT`.
+- Update TCE and suite installer version information. Preserve the installer AppId, executable names, file associations and production settings/data locations. TCO is unchanged.
+
+### Validation
+
+- Development tests confirmed grouped history, drill-down, existing session compatibility and buffer inheritance. A 13-recording smoke test compiled 12 retained segments into a 3:18.632 video in 20.938 seconds with AV1 / 5 Mbps / P5, three workers and CUDA decoding (zero retries or CPU fallbacks); the new attempt appeared in history. Performance varies by hardware and footage.
+
 ## 1.0.2 — CUDA hardware decoding and enhanced compilation history (2026-12-10)
 
 Suite installer version: `1.0.2` (file/product version `1.0.2.0`). TrailCam Editor: `1.0.2.0`. TrailCam Organizer remains `1.0.0.0`.

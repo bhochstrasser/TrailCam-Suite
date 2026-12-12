@@ -21,7 +21,7 @@ git clone https://github.com/bhochstrasser/TrailCam-Suite.git
 
 Open `TrailCamOrganizer/TrailCamOrganizer.slnx` in Visual Studio. Set **Release** and **x64**, then select **Build > Rebuild Solution**. Repeat with `TrailCamEditor/TrailCamEditor.slnx`.
 
-Check **Project Properties > C/C++ > Code Generation > Runtime Library** for both Release x64 builds: the intended production setting is **Multi-threaded (/MT)**. If changing it, rebuild. Do not mix incompatible runtime settings within one executable. Debug builds are not intended for distribution.
+Check **Project Properties > C/C++ > Code Generation > Runtime Library** for both Release x64 builds: the intended production setting is **Multi-threaded (/MT)**. For TCE Debug x64, use **Multi-threaded Debug (/MTd)**; this is corrected in the 1.0.3 project. Do not mix debug and release runtime libraries within one executable. After changing the runtime setting, clean and rebuild the solution. Debug builds are not intended for distribution.
 
 Expected output paths, relative to repository root:
 
@@ -30,7 +30,7 @@ TrailCamOrganizer/x64/Release/TrailCamOrganizer.exe
 TrailCamEditor/x64/Release/TrailCamEditor.exe
 ```
 
-For suite release 1.0.1, verify file/product version `1.0.0.0` for TCO and `1.0.1.0` for TCE in Explorer Properties > Details. An unchanged application may retain its previous version. The production installer renames them to `TCO.exe` and `TCE.exe`.
+For suite release 1.0.3, verify file/product version `1.0.0.0` for TCO and `1.0.3.0` for TCE in Explorer Properties > Details. An unchanged application may retain its previous version. The production installer renames them to `TCO.exe` and `TCE.exe`.
 
 ## Build the installer
 
@@ -43,21 +43,21 @@ For suite release 1.0.1, verify file/product version `1.0.0.0` for TCO and `1.0.
 Expected artifact:
 
 ```text
-Installer/Output/TrailCamSuite-1.0.1-x64-Setup.exe
+Installer/Output/TrailCamSuite-1.0.3-x64-Setup.exe
 ```
 
 The script uses relative paths, includes the license and suite icon, and supports component selection. Keep its existing `AppId` unchanged across upgrades. The installer does not bundle or download external runtime tools.
 
 ## Verify and release
 
-Test full and independent component installations, startup, dependency detection, real OCR and playback, clip finalization, direct compilation, file association, in-place upgrade, clean uninstall and data preservation. Test a fresh Windows environment when possible. See [Installation](Documentation/Installation.md) for behavior and known limitations.
+Test full and independent component installations, startup, dependency detection, real OCR and playback, clip finalization, direct compilation, file association, in-place upgrade, clean uninstall and data preservation. For TCE 1.0.3, also verify activity buffer persistence across untouched clips and restarts, global history without a loaded session, per-session attempt counts, attempt drill-down and existing compilation logs after upgrading. Test a fresh Windows environment when possible. See [Installation](Documentation/Installation.md) for behavior and known limitations.
 
-For a new release, synchronize each changed application's display version and version resources, and update the suite installer version definitions. Unchanged applications may retain their previous versions. Keep the `.tce` format version independent of the application version. Commit and push the exact source used to build the installer, then tag the tested revision (for example `v1.0.1`). Do not reuse a published version tag for different content.
+For a new release, synchronize each changed application's display version and version resources, and update the suite installer version definitions. Unchanged applications may retain their previous versions. Keep the `.tce` format version independent of the application version. Commit and push the exact source used to build the installer, then tag the tested revision (for example `v1.0.3`). Do not reuse a published version tag for different content.
 
 Generate a SHA-256 checksum from the repository root:
 
 ```powershell
-$f = 'Installer\Output\TrailCamSuite-1.0.1-x64-Setup.exe'; '{0}  {1}' -f (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf) | Set-Content -Encoding ascii 'Installer\Output\SHA256SUMS.txt'
+$f = 'Installer\Output\TrailCamSuite-1.0.3-x64-Setup.exe'; '{0}  {1}' -f (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf) | Set-Content -Encoding ascii 'Installer\Output\SHA256SUMS-1.0.3.txt'
 ```
 
 Attach the installer and checksum to the matching GitHub Release. GitHub provides source archives automatically. Do not commit build binaries, personal sessions or test recordings. The `.gitignore` already excludes build outputs and `Installer/Output/`.

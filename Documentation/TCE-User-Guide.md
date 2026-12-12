@@ -18,7 +18,7 @@ Starting with TCE 1.0.1, FFprobe checks for recordings whose container duration 
 
 ## 2. Trim and split
 
-Set the activity **Buffer** (0–5 seconds, default 2). Navigate with the timeline, the one-second seek buttons or approximate frame-step controls. Pause to inspect the frame before marking.
+Set the activity **Buffer** (0–5 seconds, factory default 2). Starting in TCE 1.0.3, the last successfully selected value becomes the default for new and untouched pending clips and is remembered across sessions and restarts. Previously edited, approved or excluded clips keep their own saved buffer; revisiting them does not change the global preference. Visiting an untouched clip can update its saved plan to the current default and mark the session as changed. Save the session as usual. Navigate with the timeline, the one-second seek buttons or approximate frame-step controls. Pause to inspect the frame before marking.
 
 - **Arrival (A):** set where activity begins; keep the selected buffer before it.
 - **Departure (D):** set where activity ends; retain the selected buffer after it.
@@ -102,13 +102,17 @@ Compilation and individual finalization use temporary staging folders in the des
 
 Use the Reports menu to inspect compilation/finalization reports, export batch statistics or open log/history folders as appropriate. Logs and history are local under `%LOCALAPPDATA%\TrailCamEditor` and can include personal source/output paths. Review before sharing.
 
-### Session compilation history (TCE 1.0.2 and later)
+### Compilation history (TCE 1.0.3 and later)
 
-Open a saved session and select **Reports > Session compilation history...** to see its recorded compilation attempts, including successful, canceled and failed runs. The history uses the saved session path; moving or renaming a session may prevent its earlier attempts from appearing automatically. Earlier log folders remain accessible, but compilation attempts from versions before 1.0.2 are not automatically associated with the session.
+Select **Reports > Compilation history...**. Choose **All sessions** to browse the catalog, even without a loaded session, or **Current session** to see only attempts for the loaded saved session. The global view displays one row per recorded session path, including the latest attempt, its status, the total number of attempts (including canceled and failed runs), and the last successful compilation. A canceled latest attempt does not hide an earlier success.
 
-![Session compilation history with sortable columns and selected compilation details](Screenshots/TCE-10-CompileHistory.png)
+![All sessions view showing latest status, total attempts and last successful compilation](Screenshots/TCE-11-AllSessions-1.0.3.png)
 
-Click a column heading to sort the table. Select an attempt to see its output path, encoding settings, audio format, fade settings, runtime, frame count, decoding statistics and phase timings, as available. The dialog remembers its window placement and column widths.
+Double-click a session row or choose **View attempts...** to drill down. Select any attempt to inspect its output path, encoding settings, audio format, fades, runtime, frame count, decoding statistics, phase timings and recorded summary, as available. **Back to all sessions** returns to the group list without opening another editing session. Double-clicking an individual attempt opens its log folder. Click column headings to sort; the dialog remembers its window placement, per-view column widths and selected scope.
+
+![Current-session compilation attempts, with selected attempt details and log actions](Screenshots/TCE-10-CompileHistory-1.0.3.png)
+
+The catalog uses recorded full session paths (case-insensitive); moving or renaming a session may separate its earlier attempts. Older or untitled logs without a reliable association are displayed individually as **Unlinked** where a recognizable settings or summary file exists. Unknown dates or statuses are not invented. Logs without those files remain accessible using the compilation logs folder command.
 
 | Action | Behavior |
 | --- | --- |
@@ -147,4 +151,4 @@ Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` 
 - **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 and later can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
 - **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
 
-![About dialog with runtime dependencies](Screenshots/TCE-09-About.png)
+![TCE 1.0.3 About dialog with runtime dependency versions and locations](Screenshots/TCE-09-About-1.0.3.png)

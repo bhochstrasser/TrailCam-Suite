@@ -12,6 +12,8 @@ TrailCam Suite installs only its own applications and installer-related files. I
 | VLC 3.x x64 | TCE | [VideoLAN Windows download](https://www.videolan.org/vlc/download-windows.html) |
 | NVIDIA driver and GPU | TCE direct compilation | [NVIDIA video encode/decode support matrix](https://developer.nvidia.com/video-encode-and-decode-gpu-support-matrix-new), [drivers](https://www.nvidia.com/Download/index.aspx) |
 
+TCE 1.0.3 adds persistent activity buffers and global compilation history without introducing any new external dependencies. TCO remains at version 1.0.0 in suite release 1.0.3.
+
 ## FFmpeg and FFprobe
 
 Extract a trusted Windows x64 build to a folder of your choice, for example `C:\Tools\ffmpeg`. The executables are often in its `bin` subfolder. Keep `ffmpeg.exe` and `ffprobe.exe` together for TCE. Optionally add that folder to your user PATH and reopen the application.
@@ -39,7 +41,7 @@ Install the Windows build and include the English language data (`eng`). The def
 
 Install 64-bit VLC **3.x**, not the 32-bit build or an incompatible major version. TCE loads the installed `libvlc.dll` dynamically; the directory must also have `libvlccore.dll` and `plugins`. TCE checks the version and initializes playback. Choose **VLC folder...** for a nonstandard installation. If changing a working VLC installation, restart TCE to apply the change.
 
-![TCE About showing dependency versions and locations](Documentation/Screenshots/TCE-09-About.png)
+![TCE About showing dependency versions and locations](Documentation/Screenshots/TCE-09-About-1.0.3.png)
 
 ## License information
 

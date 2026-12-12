@@ -29,7 +29,7 @@ TCO extracts the first video frame with FFmpeg, crops the timestamp region and r
 
 ### 2. Review and edit
 
-TCE provides embedded VLC playback, timeline scrubbing, approximate frame stepping, configurable activity buffers, color-coded decisions and session saving. Remove recordings from the queue without deleting them from disk. All editing decisions are stored separately from the footage.
+TCE provides embedded VLC playback, timeline scrubbing, approximate frame stepping, configurable activity buffers (with the last selected buffer remembered for untouched clips), color-coded decisions and session saving. Remove recordings from the queue without deleting them from disk. All editing decisions are stored separately from the footage.
 
 [Illustrated TCO guide](Documentation/TCO-User-Guide.md) · [Illustrated TCE guide](Documentation/TCE-User-Guide.md)
 
@@ -43,9 +43,11 @@ Direct compilation **requires a compatible NVIDIA GPU** and FFmpeg build for NVE
 
 ### 4. Review compilation history
 
-![TCE 1.0.2 session compilation history](Documentation/Screenshots/TCE-10-CompileHistory.png)
+![Global compilation history grouped by session, with attempt counts and last successful compilation](Documentation/Screenshots/TCE-11-AllSessions-1.0.3.png)
 
-Open **Reports > Session compilation history...** for a saved session to review successful, canceled and failed compilation attempts recorded by TCE 1.0.2 and later. Sort the history by date, status, codec, bitrate, decoding mode, workers, elapsed time or output size. Access the selected attempt's logs, summary, output folder and completed video directly. Human-readable log folders and separate segment diagnostics make troubleshooting easier.
+Open **Reports > Compilation history...** to review successful, canceled and failed compilation attempts. **All sessions** is available even without a loaded editing session and groups recorded attempts by saved session path. Sort by session, latest attempt, latest status, attempt count or last successful compilation. Double-click a session or select **View attempts...** to inspect any attempt and access its logs, summary, output folder and completed video when available. Switch to **Current session** to see only the loaded session's attempts. Window placement, column widths and scope preferences are remembered. Older logs without a reliable session association appear as separate unlinked entries when sufficient records exist; missing details are not guessed. Human-readable log folders and separate segment diagnostics make troubleshooting easier.
+
+![Individual compilation attempts and selected-attempt details](Documentation/Screenshots/TCE-10-CompileHistory-1.0.3.png)
 
 ## Requirements
 

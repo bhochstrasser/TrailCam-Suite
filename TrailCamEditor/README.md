@@ -15,7 +15,11 @@ TrailCam Editor is a lightweight, native C++23 Windows application for reviewing
 - H.264, HEVC and AV1 compilation using NVIDIA NVENC, with selectable bitrate, worker count and P5/P7 presets.
 - Optional CUDA hardware decoding with automatic CPU decoding fallback.
 - Normalized 1920 × 1080, 29.97 fps compilation with mono or stereo AAC audio (48 kHz, 192 kbps) and optional video/audio fades.
-- Persistent encoding preferences, session compilation history and diagnostic logs.
+- Remembered activity buffer for new and untouched clips; previously edited or reviewed clips retain their saved buffer.
+- Persistent encoding preferences, global and current-session compilation history, and diagnostic logs.
+- Sortable per-session attempt counts, drill-down into individual attempts, and separate latest-attempt status and last-successful timestamps.
+
+![Global compilation history with sortable attempt counts](../Documentation/Screenshots/TCE-11-AllSessions-1.0.3.png)
 
 ## Requirements
 

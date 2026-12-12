@@ -4,6 +4,8 @@
 
 ## Install
 
+Suite release 1.0.3 includes TrailCam Organizer 1.0.0.0 and TrailCam Editor 1.0.3.0. Download `TrailCamSuite-1.0.3-x64-Setup.exe` and its matching `SHA256SUMS-1.0.3.txt` from the release page when available. The setup screenshots below illustrate the installation workflow; version labels in older examples may differ.
+
 1. Obtain the x64 installer from [GitHub Releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) when published, or [build it](../BUILD.md). Verify the published SHA-256 checksum if available. The initial installer is not assumed to be code-signed; if Windows warns about an unfamiliar publisher, verify its origin and checksum before deciding whether to proceed. Do not disable security protections.
 2. Close any running TrailCam applications. Run the installer and approve the administrator prompt for installation into Program Files. Normal application use does not require elevation.
 3. Choose an installation directory (default `C:\Program Files\TrailCam Suite`). Select both applications or either one independently.
@@ -49,6 +51,8 @@ The installer removes its recorded application files, shortcuts and association 
 | TCE history and recovery | `%LOCALAPPDATA%\TrailCamEditor\History`, `CompileHistory`, `Recovery` |
 | TCE logs | `%LOCALAPPDATA%\TrailCamEditor\RenderLogs`, `CompileLogs`, `Playback.log` |
 | Recordings, named sessions, outputs and CSV exports | User-selected folders |
+
+When upgrading to TCE 1.0.3, existing saved sessions, preferences and compilation history remain in their existing locations. **Reports > Compilation history... > All sessions** reads existing local compilation logs; older records without reliable session information may appear as **Unlinked**. The activity buffer preference defaults to two seconds until changed, and existing edited or reviewed clips retain their stored buffer. See the [TCE user guide](TCE-User-Guide.md) for details.
 
 ## Troubleshooting
 
