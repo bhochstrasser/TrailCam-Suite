@@ -2,7 +2,9 @@
 
 **Organize, review and compile trail camera recordings on Windows.**
 
-![TrailCam Editor displaying a deer at night with a marked editing timeline](Documentation/Screenshots/TCE-02-Trim.png)
+[![TrailCam Editor in Dark Mode with a deer at the birdbath and a color-coded queue](Documentation/Screenshots/TCE-12-DarkMain-1.0.4.png)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+
+[▶ Watch TrailCam Editor in action (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
 
 TrailCam Suite is a pair of lightweight, native C++23 Windows applications developed by Bryan Hochstrasser in collaboration with ChatGPT. It began with a practical problem: wireless transfers can rename trail camera videos or obscure their original recording order, even when the camera has burned the date and time into the picture.
 TrailCam Organizer reads that visible timestamp using optical character recognition (OCR). TrailCam Editor then helps you review the resulting chronological clips, remove unwanted footage without modifying the originals, and produce a single wildlife video.
@@ -29,13 +31,15 @@ TCO extracts the first video frame with FFmpeg, crops the timestamp region and r
 
 ### 2. Review and edit
 
-TCE provides embedded VLC playback, timeline scrubbing, approximate frame stepping, configurable activity buffers (with the last selected buffer remembered for untouched clips), color-coded decisions and session saving. Remove recordings from the queue without deleting them from disk. All editing decisions are stored separately from the footage.
+**New in TrailCam Suite 1.0.4** — Choose **Edit > Dark Mode** in TrailCam Editor to switch themes without interrupting a review. The editor remembers your choice. The timeline and queue keep their color cues in both themes. [Using Dark Mode](Documentation/TCE-User-Guide.md#dark-mode)
+
+TCE provides embedded VLC playback, timeline scrubbing, approximate frame stepping, configurable activity buffers (with the last selected buffer remembered for untouched clips), color-coded decisions and session saving. Select several recordings in the batch queue by dragging, Ctrl+clicking individual rows or Shift+clicking a range. With the queue focused, Ctrl+A selects all. Choose **−** to remove the selection from the session with one confirmation. Original files and output videos stay on disk. [Queue selection guide](Documentation/TCE-User-Guide.md#select-and-remove-recordings) All editing decisions are stored separately from the footage.
 
 [Illustrated TCO guide](Documentation/TCO-User-Guide.md) · [Illustrated TCE guide](Documentation/TCE-User-Guide.md)
 
 ### 3. Compile a finished video
 
-![TCE 1.0.2 direct compilation settings](Documentation/Screenshots/TCE-06-CompileOptions-1.0.2.png)
+![AV1 compilation settings with three workers and CUDA decoding](Documentation/Screenshots/TCE-13-DarkCompile-1.0.4.png)
 
 Compile approved footage directly from the originals, without first exporting individual edited clips. Choose H.264, HEVC or AV1 via NVIDIA NVENC; select a video bitrate, parallel worker count, P5 (Balanced) or P7 (Maximum Quality) preset, and optional CUDA hardware decoding with automatic CPU decoding fallback. Configure opening, closing and between-date fades, with optional matching audio fades. Output is normalized to 1920 × 1080, 29.97 fps with continuous mono or stereo AAC audio (48 kHz, 192 kbps). Encoding preferences are remembered.
 
@@ -43,7 +47,7 @@ Direct compilation **requires a compatible NVIDIA GPU** and FFmpeg build for NVE
 
 ### 4. Review compilation history
 
-![Global compilation history grouped by session, with attempt counts and last successful compilation](Documentation/Screenshots/TCE-11-AllSessions-1.0.3.png)
+![All sessions with attempt counts and the last successful compilation](Documentation/Screenshots/TCE-14-DarkHistory-1.0.4.png)
 
 Open **Reports > Compilation history...** to review successful, canceled and failed compilation attempts. **All sessions** is available even without a loaded editing session and groups recorded attempts by saved session path. Sort by session, latest attempt, latest status, attempt count or last successful compilation. Double-click a session or select **View attempts...** to inspect any attempt and access its logs, summary, output folder and completed video when available. Switch to **Current session** to see only the loaded session's attempts. Window placement, column widths and scope preferences are remembered. Older logs without a reliable session association appear as separate unlinked entries when sufficient records exist; missing details are not guessed. Human-readable log folders and separate segment diagnostics make troubleshooting easier.
 

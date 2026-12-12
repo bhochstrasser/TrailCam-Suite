@@ -4,7 +4,17 @@ Part of [TrailCam Suite](../README.md).
 
 TrailCam Editor is a lightweight, native C++23 Windows application for reviewing, editing and compiling trail camera recordings. Editing decisions are stored separately from the source footage; original recordings are never modified.
 
-![TrailCam Editor editing timeline](../Documentation/Screenshots/TCE-02-Trim.png)
+[![TrailCam Editor in Dark Mode with a deer at the birdbath and a color-coded queue](../Documentation/Screenshots/TCE-12-DarkMain-1.0.4.png)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+
+[▶ Watch TrailCam Editor in action (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+
+## Dark Mode
+
+In TrailCam Editor 1.0.4.0, choose **Edit > Dark Mode** to switch between Light and Dark at any time. The check mark shows when Dark Mode is selected. Your choice applies to the editor, compilation options, reports and history, and persists across restarts. Light Mode is the default.
+
+## Batch queue
+
+Select several recordings in the batch queue by dragging, Ctrl+clicking individual rows or Shift+clicking a range. With the queue focused, Ctrl+A selects all. Choose **−** to remove the selection from the session with one confirmation. Original files and output videos stay on disk. Editing commands still affect only the active recording.
 
 ## Features
 
@@ -19,7 +29,7 @@ TrailCam Editor is a lightweight, native C++23 Windows application for reviewing
 - Persistent encoding preferences, global and current-session compilation history, and diagnostic logs.
 - Sortable per-session attempt counts, drill-down into individual attempts, and separate latest-attempt status and last-successful timestamps.
 
-![Global compilation history with sortable attempt counts](../Documentation/Screenshots/TCE-11-AllSessions-1.0.3.png)
+![All sessions with attempt counts and the last successful compilation](../Documentation/Screenshots/TCE-14-DarkHistory-1.0.4.png)
 
 ## Requirements
 

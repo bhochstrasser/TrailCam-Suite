@@ -1,4 +1,4 @@
-﻿// TrailCam Editor 1.0.3.0 - direct video compilation from approved editing plans. No source video writes.
+﻿// TrailCam Editor 1.0.4.0 - direct video compilation from approved editing plans. No source video writes.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -29,6 +29,9 @@
 #include <map>
 #include <limits>
 #include <chrono>
+#include "ThemeManager.h"
+#include "EditorMenus.h"
+namespace theme=trailcam::ui;
 #pragma comment(lib,"ole32.lib")
 #pragma comment(lib,"shell32.lib")
 #pragma comment(lib,"uuid.lib")
@@ -200,20 +203,20 @@ static void RefreshVlcStatus(){
  InvalidateRect(vlcStatus,nullptr,TRUE);
 }
 static void DrawVlcStatus(const DRAWITEMSTRUCT& d){
- RECT r=d.rcItem; HDC dc=d.hDC; FillRect(dc,&r,GetSysColorBrush(COLOR_BTNFACE));
+ RECT r=d.rcItem; HDC dc=d.hDC; FillRect(dc,&r,theme::Dark()?theme::GetBrushes().bg:GetSysColorBrush(COLOR_BTNFACE));
  const bool ready=d.CtlID==ID_FF_STATUS?ffFound:vlc.player!=nullptr;
  const int x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
  // Use drawn strokes rather than a font-dependent check-mark glyph.
- if(ready){HPEN p=CreatePen(PS_SOLID,3,RGB(24,132,63));HGDIOBJ old=SelectObject(dc,p);
+ if(ready){HPEN p=CreatePen(PS_SOLID,3,theme::Dark()?RGB(108,222,153):RGB(24,132,63));HGDIOBJ old=SelectObject(dc,p);
   MoveToEx(dc,x-7,y,nullptr);LineTo(dc,x-2,y+5);LineTo(dc,x+8,y-7);
   SelectObject(dc,old);DeleteObject(p);
- }else{SetBkMode(dc,TRANSPARENT);SetTextColor(dc,RGB(156,108,0));
+ }else{SetBkMode(dc,TRANSPARENT);SetTextColor(dc,theme::Dark()?RGB(255,205,100):RGB(156,108,0));
   HFONT f=CreateFontW(-20,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,DEFAULT_PITCH,L"Segoe UI");
   HGDIOBJ old=f?SelectObject(dc,f):nullptr;DrawTextW(dc,L"?",1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
   if(old)SelectObject(dc,old);if(f)DeleteObject(f);
  }
 }
-static HWND Make(const wchar_t* cls,const wchar_t* text,DWORD style,int id=0,DWORD ex=0){HWND h=CreateWindowExW(ex,cls,text,WS_CHILD|WS_VISIBLE|WS_CLIPSIBLINGS|style,0,0,10,10,mainWnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),inst,nullptr);if(h&&font)SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);return h;}
+static HWND Make(const wchar_t* cls,const wchar_t* text,DWORD style,int id=0,DWORD ex=0){HWND h=CreateWindowExW(ex,cls,text,theme::ControlStyle(cls,style)|WS_CHILD|WS_VISIBLE|WS_CLIPSIBLINGS,0,0,10,10,mainWnd,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),inst,nullptr);if(h&&font)SendMessageW(h,WM_SETFONT,reinterpret_cast<WPARAM>(font),TRUE);return h;}
 // Rendering uses an immutable snapshot of the approved plans. No source writes.
 struct Fingerprint { uint64_t size=0, stamp=0; bool valid=false; };
 static Fingerprint Finger(const std::wstring& path){WIN32_FILE_ATTRIBUTE_DATA d{};if(!GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&d)||(d.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY))return {};return {(uint64_t(d.nFileSizeHigh)<<32)|d.nFileSizeLow,(uint64_t(d.ftLastWriteTime.dwHighDateTime)<<32)|d.ftLastWriteTime.dwLowDateTime,true};}
@@ -232,7 +235,7 @@ static ULONGLONG reviewTick=0;
 static std::wstring sessionPath,lastRenderReport;
 static Fingerprint sessionFileFinger;
 static bool sessionDirty=false,loadingSession=false;
-static void UpdateSessionTitle(){Text(mainWnd,L"TrailCam Editor 1.0.3.0 - "+(sessionPath.empty()?std::wstring(L"Untitled session"):Name(sessionPath))+(sessionDirty?L" *":L""));}
+static void UpdateSessionTitle(){Text(mainWnd,L"TrailCam Editor 1.0.4.0 - "+(sessionPath.empty()?std::wstring(L"Untitled session"):Name(sessionPath))+(sessionDirty?L" *":L""));}
 static void MarkSessionDirty(){if(!paths.empty()&&!loadingSession&&!sessionDirty){sessionDirty=true;UpdateSessionTitle();}}
 static bool ConfirmDiscard();
 static HANDLE recoveryLock=nullptr;
@@ -242,9 +245,11 @@ static bool recoveryEnabled=false, recoveryPrompt=false;
 static void ClearRecovery(){if(!recoveryEnabled||recoveryPath.empty())return;if(!DeleteFileW(recoveryPath.c_str())&&GetLastError()!=ERROR_FILE_NOT_FOUND){recoveryEnabled=false;Status(L"Recovery snapshot could not be removed; check Recovery folder.");return;}recoveryBytes.clear();}
 // Task Dialog custom labels; older common-controls installations fall back to MessageBox.
 static int LabeledChoice(const wchar_t* caption,const wchar_t* text,const wchar_t* yes,const wchar_t* no){
+ auto result=theme::ShowDarkPrompt(mainWnd,inst,0,caption,text,MB_YESNOCANCEL|MB_ICONWARNING,yes,no);
+ if(result==IDYES||result==IDNO||result==IDCANCEL)return static_cast<int>(result);
  HMODULE dll=GetModuleHandleW(L"comctl32.dll");using Fn=HRESULT(WINAPI*)(const TASKDIALOGCONFIG*,int*,int*,BOOL*);auto fn=dll?reinterpret_cast<Fn>(GetProcAddress(dll,"TaskDialogIndirect")):nullptr;
  if(fn){TASKDIALOG_BUTTON buttons[]={{IDYES,yes},{IDNO,no},{IDCANCEL,L"Cancel"}};TASKDIALOGCONFIG cfg{};cfg.cbSize=sizeof(cfg);cfg.hwndParent=mainWnd;cfg.dwFlags=TDF_ALLOW_DIALOG_CANCELLATION;cfg.pszWindowTitle=caption;cfg.pszMainInstruction=text;cfg.pszMainIcon=TD_WARNING_ICON;cfg.cButtons=3;cfg.pButtons=buttons;cfg.nDefaultButton=IDYES;int choice=IDCANCEL;if(SUCCEEDED(fn(&cfg,&choice,nullptr,nullptr)))return choice;}
- return MessageBoxW(mainWnd,text,caption,MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON1);
+ return theme::Message(mainWnd,text,caption,MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON1);
 }
 static void SaveWindowPlacement(){WINDOWPLACEMENT p{};p.length=sizeof(p);if(!GetWindowPlacement(mainWnd,&p))return;auto r=p.rcNormalPosition;SavePref(L"WindowPlacement",std::to_wstring(r.left)+L" "+std::to_wstring(r.top)+L" "+std::to_wstring(r.right)+L" "+std::to_wstring(r.bottom)+L" "+std::to_wstring(IsZoomed(mainWnd)||(IsIconic(mainWnd)&&(p.flags&WPF_RESTORETOMAXIMIZED))?1:0));}
 static bool RestoreWindowPlacement(HWND h){std::wistringstream in(ReadPref(L"WindowPlacement"));RECT r{};int maxed=0;if(!(in>>r.left>>r.top>>r.right>>r.bottom>>maxed)||r.left<-100000||r.left>100000||r.top<-100000||r.top>100000||r.right<-100000||r.right>100000||r.bottom<-100000||r.bottom>100000||r.right-r.left<1060||r.bottom-r.top<740||r.right-r.left>16000||r.bottom-r.top>16000||(maxed!=0&&maxed!=1))return false;WINDOWPLACEMENT p{};p.length=sizeof(p);if(!GetWindowPlacement(h,&p))return false; // Window-placement coordinates are workspace coordinates.
@@ -612,7 +617,7 @@ static Ms CachedVideoLimit(const std::wstring& path,Ms reported,Fingerprint expe
  }catch(...){return 0;}
 }
 static void LogDurationAdjustment(const std::wstring& source,Ms before,Ms after){
- try{auto dir=fs::path(KnownFolder(FOLDERID_LocalAppData))/L"TrailCamEditor";if(!dir.is_absolute())return;fs::create_directories(dir);WriteLog(dir/L"DurationAdjustments.log",L"1.0.3.0 | "+Name(source)+L" | container/plan "+Seconds(before)+L" s | usable video "+Seconds(after)+L" s | non-video tail omitted");}catch(...){/* Diagnostics must not interrupt review. */}
+ try{auto dir=fs::path(KnownFolder(FOLDERID_LocalAppData))/L"TrailCamEditor";if(!dir.is_absolute())return;fs::create_directories(dir);WriteLog(dir/L"DurationAdjustments.log",L"1.0.4.0 | "+Name(source)+L" | container/plan "+Seconds(before)+L" s | usable video "+Seconds(after)+L" s | non-video tail omitted");}catch(...){/* Diagnostics must not interrupt review. */}
 }
 static void VerifyCompileMedia(const CompileMedia& m,int codec,int64_t frames,int64_t samples,bool final,int channels){
  if(m.video.size()!=1||m.audio.size()!=1)throw std::runtime_error("Expected exactly one video and one audio stream");const auto& v=m.video[0];const auto& a=m.audio[0];
@@ -633,7 +638,7 @@ static void CompileBatch(CompileSpec s){
  try{
   auto id=s.runId;wchar_t base[32768]{};DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",base,DWORD(std::size(base)));if(!n||n>=std::size(base))throw std::runtime_error("LOCALAPPDATA unavailable");logs=fs::path(base)/L"TrailCamEditor"/L"CompileLogs"/id;fs::create_directories(logs.parent_path());if(!fs::create_directory(logs))throw std::runtime_error("Compilation log folder already exists");logsCreated=true;
   WriteLog(logs/L"session.txt",s.session.empty()?L"(untitled)":s.session);
-  WriteLog(logs/L"settings.txt",s.options.file+L"\n"+CompileEncoder(s.options.codec)+L" | "+RateText(s.options.rate)+L" | workers "+std::to_wstring(s.options.workers)+L" | fade ms "+std::to_wstring(s.options.fadeMs)+L" | opening/closing/dates/audio "+std::to_wstring(s.options.opening)+L"/"+std::to_wstring(s.options.closing)+L"/"+std::to_wstring(s.options.dates)+L"/"+std::to_wstring(s.options.audio)+L"\nSession: "+(s.session.empty()?L"(untitled)":s.session)+L"\nCompilation ID: "+id+L"\nDecoder: "+(s.options.cudaDecode?L"CUDA (CPU fallback)":L"CPU")+L"\nNVENC preset: "+CompilePreset(s.options.preset)+L" | TCE 1.0.3.0\nAudio channels: "+std::wstring(CompileAudioLayout(s.options.channels))+L"\nStarted local: "+CompileStamp());
+  WriteLog(logs/L"settings.txt",s.options.file+L"\n"+CompileEncoder(s.options.codec)+L" | "+RateText(s.options.rate)+L" | workers "+std::to_wstring(s.options.workers)+L" | fade ms "+std::to_wstring(s.options.fadeMs)+L" | opening/closing/dates/audio "+std::to_wstring(s.options.opening)+L"/"+std::to_wstring(s.options.closing)+L"/"+std::to_wstring(s.options.dates)+L"/"+std::to_wstring(s.options.audio)+L"\nSession: "+(s.session.empty()?L"(untitled)":s.session)+L"\nCompilation ID: "+id+L"\nDecoder: "+(s.options.cudaDecode?L"CUDA (CPU fallback)":L"CPU")+L"\nNVENC preset: "+CompilePreset(s.options.preset)+L" | TCE 1.0.4.0\nAudio channels: "+std::wstring(CompileAudioLayout(s.options.channels))+L"\nStarted local: "+CompileStamp());
   segments=logs/L"Segments";if(!fs::create_directory(segments))throw std::runtime_error("Cannot create segment logs folder");
   auto outputFile=fs::path(s.options.file);stage=outputFile.parent_path()/(L".TCE-compile-"+RunId());if(!fs::create_directory(stage))throw std::runtime_error("Cannot create compilation staging folder");stageCreated=true;
   if(!RunProcess(s.ffmpeg,{L"-version"},logs/L"ffmpeg-version.txt",15000)||!RunProcess(s.ffprobe,{L"-version"},logs/L"ffprobe-version.txt",15000))throw std::runtime_error("FFmpeg or FFprobe could not start");
@@ -735,9 +740,9 @@ static void InitTips(){
  AddTip(fwdBtn,L"Seek forward 1 second (Right Arrow)");
  AddTip(muteBtn,L"Mute / unmute playback audio (M).");
  AddTip(timeline,L"Click or drag to scrub. Left/Right Arrow: seek 1 second. Space: play/pause.");
- AddTip(queue,L"Select a recording. Ctrl+Left/Right Arrow: previous/next recording.");
+ AddTip(queue,L"Click to play a clip. Drag, Shift+click or Ctrl+click to select for removal. Ctrl+A selects all when the queue has focus. Edits apply only to the active clip.");
  AddTip(queueAddBtn,L"Add MP4 recordings to this session in chronological order. Existing edits and approvals are retained; duplicate paths are skipped.");
- AddTip(queueRemoveBtn,L"Remove the selected recording from this session, including its editing plan. The original file is never deleted.");
+ AddTip(queueRemoveBtn,L"Remove selected recordings and their edits from this session. Originals and output videos stay on disk.");
  AddTip(arriveBtn,L"Mark arrival (A). Keep the configured buffer before the current position.");
  AddTip(departBtn,L"Mark departure (D). Keep the configured buffer after the current position.");
  AddTip(gapStartBtn,L"Mark or adjust the start of the selected animal-free gap (I).");
@@ -791,7 +796,7 @@ static void LogSeekIssue(const wchar_t* reason,int state,Ms actual,ULONGLONG ela
   auto path=dir/L"Playback.log";
   SYSTEMTIME st{};GetLocalTime(&st);wchar_t stamp[80]{};
   swprintf_s(stamp,L"%04u-%02u-%02u %02u:%02u:%02u.%03u",unsigned(st.wYear),unsigned(st.wMonth),unsigned(st.wDay),unsigned(st.wHour),unsigned(st.wMinute),unsigned(st.wSecond),unsigned(st.wMilliseconds));
-  std::wstring line=std::wstring(stamp)+L" | 1.0.3.0 | "+reason+L" | clip="+(current>=0&&current<int(paths.size())?Name(paths[current]):L"(none)")+L" | state="+std::to_wstring(state)+L" | requested_ms="+std::to_wstring(wanted)+L" | actual_ms="+std::to_wstring(actual)+L" | phase_elapsed_ms="+std::to_wstring(elapsed)+L"\r\n";
+  std::wstring line=std::wstring(stamp)+L" | 1.0.4.0 | "+reason+L" | clip="+(current>=0&&current<int(paths.size())?Name(paths[current]):L"(none)")+L" | state="+std::to_wstring(state)+L" | requested_ms="+std::to_wstring(wanted)+L" | actual_ms="+std::to_wstring(actual)+L" | phase_elapsed_ms="+std::to_wstring(elapsed)+L"\r\n";
   auto bytes=Utf8(line);if(bytes.empty())return;
   HANDLE f=CreateFileW(path.c_str(),FILE_APPEND_DATA,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
   if(f!=INVALID_HANDLE_VALUE){DWORD wrote=0;WriteFile(f,bytes.data(),DWORD(bytes.size()),&wrote,nullptr);CloseHandle(f);}
@@ -811,9 +816,34 @@ static void RefreshClock(){static Ms oldPos=-1,oldLen=-1;if(oldPos==position&&ol
 static EditPlan* Plan(){return current>=0&&current<int(plans.size())?&plans[current]:nullptr;}
 
 static void RefreshStatsLabel();
+// The list selection is transient. Only current identifies the preview and edit plan.
+static int QueueCount(){return queue?int(SendMessageW(queue,LB_GETSELCOUNT,0,0)):0;}
+static int queueReviewed=0;
+static void UpdateQueueHeading(){
+ if(!queueLabel||!queue)return;
+ const int count=QueueCount();
+ const auto summary=std::to_wstring(queueReviewed)+L" / "+std::to_wstring(plans.size())+L" reviewed";
+ std::wstring label=L"Batch queue - "+summary;
+ if(count!=1||(!paths.empty()&&SendMessageW(queue,LB_GETSEL,current,0)<=0)){
+  if(!paths.empty()){
+   auto selected=std::to_wstring(std::max(0,count))+L" selected";
+   label+=L" | "+selected;
+   RECT r{};GetClientRect(queueLabel,&r);
+   if(auto dc=GetDC(queueLabel)){
+    auto old=SelectObject(dc,font);SIZE size{};
+    GetTextExtentPoint32W(dc,label.c_str(),int(label.size()),&size);
+    if(size.cx>r.right)label=selected+L" | "+summary;
+    SelectObject(dc,old);ReleaseDC(queueLabel,dc);
+   }
+  }
+ }
+ Text(queueLabel,label);
+ if(queueRemoveBtn)EnableWindow(queueRemoveBtn,!rendering&&count>0&&current>=0&&current<int(paths.size()));
+}
 static void RefreshPlan(){
- auto p=Plan();int reviewed=0;for(auto& v:plans)if(v.state!=EditPlan::State::Pending)++reviewed;
- Text(queueLabel,L"Batch queue - "+std::to_wstring(reviewed)+L" / "+std::to_wstring(plans.size())+L" reviewed");
+ auto p=Plan();queueReviewed=0;
+ for(auto& v:plans)if(v.state!=EditPlan::State::Pending)++queueReviewed;
+ UpdateQueueHeading();
  SendMessageW(bufferBox,CB_SETCURSEL,p?int(p->buffer/1000):int(defaultGapBuffer/1000),0);
  if(SendMessageW(gapBox,CB_GETCOUNT,0,0)!=LRESULT(1+(p?p->gaps.size():0))){SendMessageW(gapBox,CB_RESETCONTENT,0,0);SendMessageW(gapBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"New gap"));if(p)for(size_t i=0;i<p->gaps.size();++i){auto label=L"Gap "+std::to_wstring(i+1);SendMessageW(gapBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));}}
  SendMessageW(gapBox,CB_SETCURSEL,p?p->active+1:0,0);
@@ -827,13 +857,17 @@ static bool ReadyToFinalize(){return !rendering&&ValidQuality()&&ffFound&&!outpu
 static bool ReadyToCompile(){return !rendering&&ffFound&&!plans.empty()&&paths.size()==plans.size()&&fingerprints.size()==plans.size()&&std::any_of(plans.begin(),plans.end(),[](const auto& p){return p.state==EditPlan::State::Approved;})&&std::all_of(plans.begin(),plans.end(),[](const auto& p){return p.state==EditPlan::State::Excluded||(p.state==EditPlan::State::Approved&&p.length>0&&p.pending<0&&!p.Segments().empty());});}
 static void Enable(){
  if(compileBtn)EnableWindow(compileBtn,ReadyToCompile());
- if(queueAddBtn)EnableWindow(queueAddBtn,!rendering);if(queueRemoveBtn)EnableWindow(queueRemoveBtn,!rendering&&current>=0&&current<int(paths.size()));
+ if(queueAddBtn)EnableWindow(queueAddBtn,!rendering);if(queueRemoveBtn)EnableWindow(queueRemoveBtn,!rendering&&QueueCount()>0&&current>=0&&current<int(paths.size()));
  if(openOutputBtn)EnableWindow(openOutputBtn,!rendering&&!output.empty());if(frameBackBtn)EnableWindow(frameBackBtn,!rendering&&haveClip&&!opening&&seekable);if(frameForwardBtn)EnableWindow(frameForwardBtn,!rendering&&haveClip&&!opening&&seekable);if(statsBtn)EnableWindow(statsBtn,!rendering&&!paths.empty());if(recentMenu)EnableMenuItem(fileMenu,5,MF_BYPOSITION|(rendering?MF_GRAYED:MF_ENABLED));
  for(HWND b:{sessionNewBtn,sessionOpenBtn})if(b)EnableWindow(b,!rendering);
  if(sessionSaveBtn)EnableWindow(sessionSaveBtn,!rendering&&!paths.empty());
  if(fileMenu){EnableMenuItem(fileMenu,ID_SESSION_REPORT,MF_BYCOMMAND|((rendering||lastRenderReport.empty())?MF_GRAYED:MF_ENABLED));for(auto id:{ID_SESSION_NEW,ID_SESSION_OPEN})EnableMenuItem(fileMenu,id,MF_BYCOMMAND|(rendering?MF_GRAYED:MF_ENABLED));for(auto id:{ID_SESSION_SAVE,ID_SESSION_SAVEAS})EnableMenuItem(fileMenu,id,MF_BYCOMMAND|((rendering||paths.empty())?MF_GRAYED:MF_ENABLED));}
  if(rendering){for(HWND b:{filesBtn,outBtn,vlcBtn,ffBtn,queue,prevBtn,nextBtn,playBtn,backBtn,fwdBtn,timeline,muteBtn,arriveBtn,departBtn,gapStartBtn,gapEndBtn,newGapBtn,resetBtn,bufferBox,gapBox,excludeBtn,acceptBtn,undoBtn,removeGapBtn,workersBox,encoderBox,qualityBox,customBox,finalizeBtn})EnableWindow(b,FALSE);EnableWindow(cancelBtn,!publishing.load()&&!Stopping());return;}for(HWND b:{filesBtn,outBtn,vlcBtn,ffBtn,queue,workersBox,encoderBox,qualityBox})EnableWindow(b,TRUE);EnableWindow(customBox,QualityChoice()==CUSTOM_QUALITY);EnableWindow(finalizeBtn,ReadyToFinalize());EnableWindow(cancelBtn,FALSE);bool ready=haveClip&&!opening&&duration>0;EnableWindow(prevBtn,current>0);EnableWindow(nextBtn,current>=0&&current+1<int(paths.size()));EnableWindow(playBtn,ready);EnableWindow(backBtn,ready&&seekable);EnableWindow(fwdBtn,ready&&seekable);EnableWindow(timeline,ready&&seekable);EnableWindow(muteBtn,vlc.player!=nullptr);auto p=Plan();bool edit=ready&&seekable&&p&&p->length==duration;for(HWND b:{arriveBtn,departBtn,gapStartBtn,gapEndBtn,newGapBtn,resetBtn,bufferBox,gapBox,excludeBtn})EnableWindow(b,edit);EnableWindow(acceptBtn,edit&&!p->Segments().empty()&&p->pending<0);EnableWindow(undoBtn,p&&p->state!=EditPlan::State::Pending);EnableWindow(removeGapBtn,edit&&p->active>=0&&p->active<int(p->gaps.size()));}
-static void CenterQueue(){if(current<0)return;SendMessageW(queue,LB_SETCURSEL,current,0);RECT r{};GetClientRect(queue,&r);LRESULT h=SendMessageW(queue,LB_GETITEMHEIGHT,0,0);if(h>0){int visible=std::max(1,int((r.bottom-r.top)/h));int top=std::clamp(current-visible/2,0,std::max(0,int(paths.size())-visible));SendMessageW(queue,LB_SETTOPINDEX,top,0);}}
+static void CenterQueue(){if(current<0)return;SendMessageW(queue,LB_SETSEL,FALSE,-1);
+ SendMessageW(queue,LB_SETSEL,TRUE,current);
+ SendMessageW(queue,LB_SETCARETINDEX,current,FALSE);
+ SendMessageW(queue,LB_SETANCHORINDEX,current,0);
+ RECT r{};GetClientRect(queue,&r);LRESULT h=SendMessageW(queue,LB_GETITEMHEIGHT,0,0);if(h>0){int visible=std::max(1,int((r.bottom-r.top)/h));int top=std::clamp(current-visible/2,0,std::max(0,int(paths.size())-visible));SendMessageW(queue,LB_SETTOPINDEX,top,0);}}
 static bool InitVlc(bool choose){
  std::vector<std::wstring> options; if(choose){auto v=Pick(true,vlcDir,L"Select the 64-bit VLC 3.x installation folder");if(v.empty())return false;options=v;}else{if(!vlcDir.empty())options.push_back(vlcDir);auto base=KnownFolder(FOLDERID_ProgramFiles);if(!base.empty())options.push_back((fs::path(base)/L"VideoLAN"/L"VLC").wstring());}
  std::wstring error=L"VLC installation not found.";for(auto& p:options){try{if(vlc.Open(p,video,error)){vlcDir=p;SavePref(L"VlcDir",p);Status(L"VLC 3.x ready: "+vlcDir+(ffFound?L" | FFmpeg found":L" | FFmpeg missing")+TipStatus());RefreshVlcStatus();Enable();return true;}}catch(const std::exception&){error=L"Unable to access VLC installation.";}}
@@ -843,6 +877,42 @@ static void LoadClip(int index,Ms resume=0){if(index<0||index>=int(paths.size())
  clipVideoLimited=false;RefreshPlan();ResetScrub();if(GetCapture()==timeline)ReleaseCapture();duration=position=wanted=0;restartSeek=-1;opening=seekable=initialPause=haveClip=clipVideoLimited=false;Text(playBtn,L"Play");RefreshClock();
  if(!vlc.player){restartSeek=resume;Status(L"Select your VLC installation folder to enable playback.");Enable();return;}
  vlc.libvlc_audio_set_mute(vlc.player,1); if(!vlc.Load(paths[index])){Status(L"Playback could not start for this recording.");Enable();return;}opening=true;haveClip=true;openedAt=GetTickCount64();if(resume>0)restartSeek=resume;Status(L"Opening recording...");Enable();
+}
+// Let the native extended-selection list manage the anchor, drag and auto-scroll.
+// Never open intermediate clips while the mouse is down.
+static bool queueGesture=false;
+static bool queueModified=false;
+static void QueueSelectionChanged(bool preview){
+ if(rendering)return;
+ if(preview&&QueueCount()==1){
+  int row=-1;
+  if(SendMessageW(queue,LB_GETSELITEMS,1,reinterpret_cast<LPARAM>(&row))==1&&row!=current)
+   LoadClip(row);
+ }
+ UpdateQueueHeading();
+ InvalidateRect(queue,nullptr,FALSE);
+}
+static LRESULT CALLBACK QueueProc(HWND h,UINT m,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR){
+ if(m==WM_NCDESTROY)RemoveWindowSubclass(h,QueueProc,id);
+ if(m==WM_KEYDOWN&&w=='A'&&(GetKeyState(VK_CONTROL)&0x8000)&&!rendering){
+  SendMessageW(h,LB_SETSEL,TRUE,-1);
+  QueueSelectionChanged(false);
+  return 0;
+ }
+ if(m==WM_CHAR&&w==1)return 0;
+ if(m==WM_LBUTTONDOWN||m==WM_LBUTTONDBLCLK){
+  queueGesture=true;
+  queueModified=(w&(MK_SHIFT|MK_CONTROL))!=0;
+ }
+ if(m==WM_LBUTTONUP&&queueGesture){
+  bool preview=!queueModified&&!(w&(MK_SHIFT|MK_CONTROL));
+  auto result=DefSubclassProc(h,m,w,l);
+  queueGesture=false;
+  QueueSelectionChanged(preview);
+  return result;
+ }
+ if(m==WM_CAPTURECHANGED||m==WM_CANCELMODE)queueGesture=false;
+ return DefSubclassProc(h,m,w,l);
 }
 static std::wstring FromUtf8(const std::string& bytes){
  if(bytes.empty()||bytes.size()>MAX_PROJECT_BYTES)throw std::runtime_error("Empty or oversized session file");
@@ -881,35 +951,35 @@ static HistoryIndex ReadHistory(size_t& errors){
 }
 static bool InHistory(const HistoryIndex& h,const std::wstring& path,Fingerprint f){auto i=h.find(Name(path));return i!=h.end()&&std::any_of(i->second.begin(),i->second.end(),[&](auto old){return EqualFinger(old,f);});}
 static void RefreshHistory(){previouslyFinalized.clear();historyReadErrors=0;if(paths.empty())return;size_t errors=0;auto h=ReadHistory(errors);historyReadErrors=errors;for(size_t i=0;i<paths.size();++i)previouslyFinalized.push_back(i<fingerprints.size()&&InHistory(h,paths[i],fingerprints[i]));if(errors)Status(L"Some history records could not be read; history may be incomplete.");}
-static bool WarnHistory(const std::vector<std::wstring>& files){size_t errors=0;auto h=ReadHistory(errors);size_t count=0;std::wstring examples;for(auto& p:files)if(InHistory(h,p,Finger(p))){++count;if(count<=6)examples+=L"\n"+Name(p);}if(!count&&!errors)return true;auto msg=std::to_wstring(count)+L" selected recording(s) match previously finalized or compiled sources, including exclusions."+examples+L"\n\nMatches use filename, size and last-write timestamp (not a content hash). You may intentionally edit these again. No files will be skipped.";if(errors)msg+=L"\nSome history files could not be read; matches may be incomplete.";msg+=L"\n\nContinue with this selection?";return MessageBoxW(mainWnd,msg.c_str(),L"Editing history",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES;}
+static bool WarnHistory(const std::vector<std::wstring>& files){size_t errors=0;auto h=ReadHistory(errors);size_t count=0;std::wstring examples;for(auto& p:files)if(InHistory(h,p,Finger(p))){++count;if(count<=6)examples+=L"\n"+Name(p);}if(!count&&!errors)return true;auto msg=std::to_wstring(count)+L" selected recording(s) match previously finalized or compiled sources, including exclusions."+examples+L"\n\nMatches use filename, size and last-write timestamp (not a content hash). You may intentionally edit these again. No files will be skipped.";if(errors)msg+=L"\nSome history files could not be read; matches may be incomplete.";msg+=L"\n\nContinue with this selection?";return theme::Message(mainWnd,msg.c_str(),L"Editing history",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)==IDYES;}
 static void ResetBatchStats(){reviewMs=lastRenderMs=0;lastOutputBytes=0;lastOutputKnown=false;reviewTick=GetTickCount64();}
 static void UpdateReviewTime(){auto now=GetTickCount64();auto delta=now-reviewTick;reviewTick=now;if(rendering||paths.empty()||GetForegroundWindow()!=mainWnd||IsIconic(mainWnd)||delta>1000)return;if(std::any_of(plans.begin(),plans.end(),[](const auto& p){return p.state==EditPlan::State::Pending;}))reviewMs+=Ms(delta);}
 static std::wstring BytesText(uint64_t n){wchar_t b[64]{};swprintf_s(b,L"%.2f MiB",double(n)/1048576.0);return b;}
 static std::wstring Percent(double n){wchar_t b[64]{};swprintf_s(b,L"%.1f%%",n);return b;}
 static void RefreshStatsLabel(){if(!statsLabel)return;if(paths.empty()){Text(statsLabel,L"");return;}auto a=CalculateStats(plans,fingerprints);auto label=L"Approved runtime: "+Time(a.kept)+L" / target 35-40 min";auto n=std::count(previouslyFinalized.begin(),previouslyFinalized.end(),true);if(n)label+=L" | [H]: "+std::to_wstring(n);if(historyReadErrors)label+=L" | History incomplete";Text(statsLabel,label);}
 static std::wstring StatsText(){auto a=CalculateStats(plans,fingerprints);std::wstring r=L"Recordings: "+std::to_wstring(a.total)+L" | Reviewed: "+std::to_wstring(a.reviewed)+L" | Pending: "+std::to_wstring(a.total-a.reviewed)+L"\nFull: "+std::to_wstring(a.full)+L" | Edited: "+std::to_wstring(a.edited)+L" | Excluded: "+std::to_wstring(a.excluded)+L"\nApproved output videos: "+std::to_wstring(a.segments)+L"\n\nOriginal runtime (known "+std::to_wstring(a.known)+L"/"+std::to_wstring(a.total)+L"): "+Time(a.original)+L"\nApproved retained runtime: "+Time(a.kept)+L"\nRemoved from reviewed footage: "+Time(a.reviewedOriginal-a.kept);if(a.reviewedOriginal)r+=L" ("+Percent(100.0*(a.reviewedOriginal-a.kept)/a.reviewedOriginal)+L")";r+=L"\n35-40 minute target: ";r+=a.kept<2100000?Time(2100000-a.kept)+L" to 35 minutes":a.kept<=2400000?L"Within target":Time(a.kept-2400000)+L" above 40 minutes";r+=L"\n\nApprox. foreground review time (while pending): "+Time(reviewMs)+L"\nSource size: "+BytesText(a.bytes);if(lastRenderMs>0)r+=L"\nLast finalization attempt: "+Time(lastRenderMs);if(lastOutputKnown){r+=L"\nLast attempt output size (successful): "+BytesText(lastOutputBytes);if(a.bytes)r+=L"\nStorage reduction for that run: "+Percent(100.0*(1-double(lastOutputBytes)/double(a.bytes)));}r+=L"\nHistory matches [H]: "+std::to_wstring(std::count(previouslyFinalized.begin(),previouslyFinalized.end(),true));if(historyReadErrors)r+=L" (some history records unreadable)";r+=L"\n\nPending clips are not included in retained runtime. Unknown source durations are omitted until visited. Last render figures are historical.";return r;}
-static void ShowStats(){if(!paths.empty())MessageBoxW(mainWnd,StatsText().c_str(),L"Batch statistics",MB_OK|MB_ICONINFORMATION);else Status(L"Select recordings or open a session first.");}
+static void ShowStats(){if(!paths.empty())theme::Message(mainWnd,StatsText().c_str(),L"Batch statistics",MB_OK|MB_ICONINFORMATION);else Status(L"Select recordings or open a session first.");}
 static void RecordSuccessfulBatch(){
  // Called only on the GUI thread after the render worker has joined successfully.
  try{uint64_t sum=0;bool known=true;for(size_t i=0;i<paths.size();++i)for(auto& j:MakeJobs(paths[i],plans[i],fingerprints[i])){auto f=Finger((fs::path(output)/j.name).wstring());if(!f.valid)known=false;else sum+=f.size;}lastOutputKnown=known;lastOutputBytes=known?sum:0;}catch(...){lastOutputKnown=false;lastOutputBytes=0;}
  try{auto dir=HistoryDir();fs::create_directories(dir);auto file=(dir/(L"Finalized-"+RunId()+L".tce")).wstring();if(fs::exists(file))throw std::runtime_error("History filename collision");SaveProjectAtomic(file,Utf8(EncodeSession(CaptureSession())));lastRenderReport+=L"\nEditing history saved.";}catch(...){lastRenderReport+=L"\nWARNING: output completed, but editing history could not be saved.";}
  RefreshHistory();
 }
-static void OpenHistoryFolder(){try{auto dir=HistoryDir();fs::create_directories(dir);if(reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",dir.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)throw std::runtime_error("Could not open history folder");}catch(...){MessageBoxW(mainWnd,L"Could not open the local editing history folder.",L"Editing history",MB_OK|MB_ICONWARNING);}}
+static void OpenHistoryFolder(){try{auto dir=HistoryDir();fs::create_directories(dir);if(reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",dir.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)throw std::runtime_error("Could not open history folder");}catch(...){theme::Message(mainWnd,L"Could not open the local editing history folder.",L"Editing history",MB_OK|MB_ICONWARNING);}}
 static constexpr int RECENT_LIMIT=10;
-static void RebuildRecent(){if(!recentMenu)return;while(GetMenuItemCount(recentMenu)>0)DeleteMenu(recentMenu,0,MF_BYPOSITION);if(recentPaths.empty())AppendMenuW(recentMenu,MF_STRING|MF_GRAYED,0,L"(No recent sessions)");for(size_t i=0;i<recentPaths.size();++i){std::wstring label=std::to_wstring(i+1)+L". "+Name(recentPaths[i])+L"  |  "+fs::path(recentPaths[i]).parent_path().wstring();std::wstring escaped;for(auto c:label){escaped+=c;if(c==L'&')escaped+=c;}AppendMenuW(recentMenu,MF_STRING,ID_RECENT_FIRST+i,escaped.c_str());}DrawMenuBar(mainWnd);}
+static void RebuildRecent(){if(!recentMenu)return;while(GetMenuItemCount(recentMenu)>0)DeleteMenu(recentMenu,0,MF_BYPOSITION);if(recentPaths.empty())AppendMenuW(recentMenu,MF_STRING|MF_GRAYED,0,L"(No recent sessions)");for(size_t i=0;i<recentPaths.size();++i){std::wstring label=std::to_wstring(i+1)+L". "+Name(recentPaths[i])+L"  |  "+fs::path(recentPaths[i]).parent_path().wstring();std::wstring escaped;for(auto c:label){escaped+=c;if(c==L'&')escaped+=c;}AppendMenuW(recentMenu,MF_STRING,ID_RECENT_FIRST+i,escaped.c_str());}editorMenus::Refresh(mainWnd,fileMenu,recentMenu);}
 static void LoadRecent(){recentPaths.clear();for(int i=0;i<RECENT_LIMIT;++i){auto p=ReadPref((L"RecentSession"+std::to_wstring(i)).c_str());if(!p.empty()&&std::none_of(recentPaths.begin(),recentPaths.end(),[&](auto& x){return SamePath(x,p);}))recentPaths.push_back(p);}RebuildRecent();}
 static void RememberRecent(const std::wstring& p){try{recentPaths.erase(std::remove_if(recentPaths.begin(),recentPaths.end(),[&](auto& x){return SamePath(x,p);}),recentPaths.end());recentPaths.insert(recentPaths.begin(),p);if(recentPaths.size()>RECENT_LIMIT)recentPaths.resize(RECENT_LIMIT);for(int i=0;i<RECENT_LIMIT;++i)SavePref((L"RecentSession"+std::to_wstring(i)).c_str(),i<int(recentPaths.size())?recentPaths[i]:L"");RebuildRecent();}catch(...){/* Recent list failure must not invalidate a saved project. */}}
 static std::wstring BuildCsv(){auto a=CalculateStats(plans,fingerprints);std::wstring csv=CsvRow({L"source_path",L"source_bytes",L"duration_ms",L"decision",L"buffer_ms",L"approved_retained_ms",L"approved_omitted_ms",L"retained_intervals_ms",L"planned_output_names",L"history_match",L"output_folder",L"session_path",L"batch_review_ms_approx",L"last_render_attempt_ms",L"last_attempt_output_bytes_if_success",L"batch_known_source_ms",L"batch_approved_ms"});for(size_t i=0;i<paths.size();++i){auto& p=plans[i];bool pending=p.state==EditPlan::State::Pending,excluded=p.state==EditPlan::State::Excluded;std::wstring intervals,names; if(!pending&&!excluded){for(auto g:p.Segments()){if(!intervals.empty())intervals+=L"; ";intervals+=std::to_wstring(g.a)+L"-"+std::to_wstring(g.b);}for(auto& j:MakeJobs(paths[i],p,fingerprints[i])){if(!names.empty())names+=L"; ";names+=j.name;}}auto kept=excluded?0:p.Kept();csv+=CsvRow({paths[i],std::to_wstring(fingerprints[i].size),p.length?std::to_wstring(p.length):L"",pending?L"Pending":excluded?L"Excluded":p.Full()?L"Full":p.Segments().size()>1?L"Split":L"Trimmed",std::to_wstring(p.buffer),pending?L"":std::to_wstring(kept),pending?L"":std::to_wstring(p.length-kept),intervals,names,i<previouslyFinalized.size()&&previouslyFinalized[i]?L"Yes":L"No",output,sessionPath,std::to_wstring(reviewMs),lastRenderMs?std::to_wstring(lastRenderMs):L"",lastOutputKnown?std::to_wstring(lastOutputBytes):L"",std::to_wstring(a.original),std::to_wstring(a.kept)});}return csv;}
-static void ExportCsv(){if(paths.empty()){Status(L"Select recordings or open a session first.");return;}try{ComPtr<IFileSaveDialog> dlg;if(FAILED(CoCreateInstance(CLSID_FileSaveDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))throw std::runtime_error("Cannot open CSV save dialog");FILEOPENDIALOGOPTIONS opts{};dlg->GetOptions(&opts);dlg->SetOptions(opts|FOS_FORCEFILESYSTEM|FOS_OVERWRITEPROMPT|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR);COMDLG_FILTERSPEC spec[]={{L"CSV reports (*.csv)",L"*.csv"}};dlg->SetFileTypes(1,spec);dlg->SetDefaultExtension(L"csv");dlg->SetTitle(L"Export batch statistics CSV");auto name=sessionPath.empty()?fs::path(paths.front()).stem().wstring():fs::path(sessionPath).stem().wstring();dlg->SetFileName((name+L"-report.csv").c_str());if(FAILED(dlg->Show(mainWnd)))return;ComPtr<IShellItem> item;PWSTR raw=nullptr;if(FAILED(dlg->GetResult(&item))||FAILED(item->GetDisplayName(SIGDN_FILESYSPATH,&raw)))throw std::runtime_error("Cannot get CSV filename");std::wstring file=raw;CoTaskMemFree(raw);if(!SamePath(fs::path(file).extension().wstring(),L".csv"))throw std::runtime_error("Use a .csv filename");auto bytes=std::string("\xef\xbb\xbf")+Utf8(BuildCsv());auto temp=file+L".tmp-"+RunId();HANDLE h=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);if(h==INVALID_HANDLE_VALUE)throw std::runtime_error("Cannot create CSV temporary file");DWORD wrote=0;bool ok=bytes.size()<=MAXDWORD&&WriteFile(h,bytes.data(),DWORD(bytes.size()),&wrote,nullptr)&&wrote==bytes.size()&&FlushFileBuffers(h);CloseHandle(h);if(!ok||!MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){DeleteFileW(temp.c_str());throw std::runtime_error("Cannot save CSV report");}Status(L"CSV exported: "+file);}catch(const std::exception& e){std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"CSV export failed",MB_OK|MB_ICONWARNING);}}
+static void ExportCsv(){if(paths.empty()){Status(L"Select recordings or open a session first.");return;}try{ComPtr<IFileSaveDialog> dlg;if(FAILED(CoCreateInstance(CLSID_FileSaveDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))throw std::runtime_error("Cannot open CSV save dialog");FILEOPENDIALOGOPTIONS opts{};dlg->GetOptions(&opts);dlg->SetOptions(opts|FOS_FORCEFILESYSTEM|FOS_OVERWRITEPROMPT|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR);COMDLG_FILTERSPEC spec[]={{L"CSV reports (*.csv)",L"*.csv"}};dlg->SetFileTypes(1,spec);dlg->SetDefaultExtension(L"csv");dlg->SetTitle(L"Export batch statistics CSV");auto name=sessionPath.empty()?fs::path(paths.front()).stem().wstring():fs::path(sessionPath).stem().wstring();dlg->SetFileName((name+L"-report.csv").c_str());if(FAILED(dlg->Show(mainWnd)))return;ComPtr<IShellItem> item;PWSTR raw=nullptr;if(FAILED(dlg->GetResult(&item))||FAILED(item->GetDisplayName(SIGDN_FILESYSPATH,&raw)))throw std::runtime_error("Cannot get CSV filename");std::wstring file=raw;CoTaskMemFree(raw);if(!SamePath(fs::path(file).extension().wstring(),L".csv"))throw std::runtime_error("Use a .csv filename");auto bytes=std::string("\xef\xbb\xbf")+Utf8(BuildCsv());auto temp=file+L".tmp-"+RunId();HANDLE h=CreateFileW(temp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);if(h==INVALID_HANDLE_VALUE)throw std::runtime_error("Cannot create CSV temporary file");DWORD wrote=0;bool ok=bytes.size()<=MAXDWORD&&WriteFile(h,bytes.data(),DWORD(bytes.size()),&wrote,nullptr)&&wrote==bytes.size()&&FlushFileBuffers(h);CloseHandle(h);if(!ok||!MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){DeleteFileW(temp.c_str());throw std::runtime_error("Cannot save CSV report");}Status(L"CSV exported: "+file);}catch(const std::exception& e){std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"CSV export failed",MB_OK|MB_ICONWARNING);}}
 static std::wstring DependencyVersion(const std::wstring& exe){try{wchar_t dir[MAX_PATH+1]{},tmp[MAX_PATH+1]{};DWORD n=GetTempPathW(MAX_PATH,dir);if(!n||n>=MAX_PATH||!GetTempFileNameW(dir,L"TCE",0,tmp))return L"Unavailable";std::wstring ver=L"Unavailable";try{if(RunProcess(exe,{L"-version"},tmp,5000,true)){std::istringstream in(ReadBytes(tmp));std::string line;std::getline(in,line);if(!line.empty())ver=FromUtf8(line.substr(0,240));}}catch(...){}DeleteFileW(tmp);return ver;}catch(...){return L"Unavailable";}}
-static void ShowAbout(){std::wstring v=L"Not initialized";if(vlc.player&&vlc.libvlc_get_version){try{v=FromUtf8(vlc.libvlc_get_version());}catch(...){}}std::wstring text=L"TrailCam Editor 1.0.3.0\nNative Windows x64 / C++23\nCopyright (c) 2026 Bryan Hochstrasser\nDesigned and developed by Bryan Hochstrasser in collaboration with ChatGPT.\n\nPart of the TrailCam Suite\nReview, trim, split, finalize and compile wildlife recordings.\nOriginal videos are never modified. No AI or cloud dependency.\n\nVLC: "+v+L"\n"+vlcDir+L"\n\nFFmpeg: "+(ffFound?DependencyVersion((fs::path(ffDir)/L"ffmpeg.exe").wstring()):L"Not found")+L"\nFFprobe: "+(ffFound?DependencyVersion((fs::path(ffDir)/L"ffprobe.exe").wstring()):L"Not found")+L"\n"+ffDir;MSGBOXPARAMSW mb{};mb.cbSize=sizeof(mb);mb.hwndOwner=mainWnd;mb.hInstance=inst;mb.lpszText=text.c_str();mb.lpszCaption=L"About TrailCam Editor";mb.dwStyle=MB_OK|MB_USERICON;mb.lpszIcon=MAKEINTRESOURCEW(107);if(!MessageBoxIndirectW(&mb))MessageBoxW(mainWnd,text.c_str(),L"About TrailCam Editor",MB_OK|MB_ICONINFORMATION);}
+static void ShowAbout(){std::wstring v=L"Not initialized";if(vlc.player&&vlc.libvlc_get_version){try{v=FromUtf8(vlc.libvlc_get_version());}catch(...){}}std::wstring text=L"TrailCam Editor 1.0.4.0\nNative Windows x64 / C++23\nCopyright (c) 2026 Bryan Hochstrasser\nDesigned and developed by Bryan Hochstrasser in collaboration with ChatGPT.\n\nPart of the TrailCam Suite\nReview, trim, split, finalize and compile wildlife recordings.\nOriginal videos are never modified. No AI or cloud dependency.\n\nVLC: "+v+L"\n"+vlcDir+L"\n\nFFmpeg: "+(ffFound?DependencyVersion((fs::path(ffDir)/L"ffmpeg.exe").wstring()):L"Not found")+L"\nFFprobe: "+(ffFound?DependencyVersion((fs::path(ffDir)/L"ffprobe.exe").wstring()):L"Not found")+L"\n"+ffDir;MSGBOXPARAMSW mb{};mb.cbSize=sizeof(mb);mb.hwndOwner=mainWnd;mb.hInstance=inst;mb.lpszText=text.c_str();mb.lpszCaption=L"About TrailCam Editor";mb.dwStyle=MB_OK|MB_USERICON;mb.lpszIcon=MAKEINTRESOURCEW(107);if(theme::ShowDarkAbout(mainWnd,inst,107,mb.lpszCaption,mb.lpszText))return;if(!MessageBoxIndirectW(&mb))theme::Message(mainWnd,text.c_str(),L"About TrailCam Editor",MB_OK|MB_ICONINFORMATION);}
 static bool SaveSession(bool as){
  if(rendering||paths.empty()||current<0)return false;
  try{auto dest=(as||sessionPath.empty())?PickProject(true):sessionPath;if(dest.empty())return false;if(!IsProjectPath(dest))throw std::runtime_error("Choose a .tce project filename");
-  if(!as&&!sessionPath.empty()&&!EqualFinger(sessionFileFinger,Finger(dest))){MessageBoxW(mainWnd,L"The saved project has changed or disappeared since it was opened. Use Save session as to choose a new filename.",L"Project changed",MB_OK|MB_ICONWARNING);return false;}
+  if(!as&&!sessionPath.empty()&&!EqualFinger(sessionFileFinger,Finger(dest))){theme::Message(mainWnd,L"The saved project has changed or disappeared since it was opened. Use Save session as to choose a new filename.",L"Project changed",MB_OK|MB_ICONWARNING);return false;}
   auto bytes=Utf8(EncodeSession(CaptureSession()));SaveProjectAtomic(dest,bytes);sessionPath=dest;sessionFileFinger=Finger(dest);sessionDirty=false;ClearRecovery();SavePref(L"SessionDir",fs::path(dest).parent_path().wstring());UpdateSessionTitle();RememberRecent(dest);Status(L"Session saved: "+dest);return true;
- }catch(const std::exception& e){std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Could not save session",MB_OK|MB_ICONWARNING);return false;}
+ }catch(const std::exception& e){std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Could not save session",MB_OK|MB_ICONWARNING);return false;}
 }
 static bool ConfirmDiscard(){if(!sessionDirty)return true;int choice=LabeledChoice(L"Unsaved session",L"Save changes to this editing session before continuing?",L"Save",L"Discard");return choice==IDNO||(choice==IDYES&&SaveSession(false));}
 static void ClearPlayback(){ResetScrub();if(GetCapture()==timeline)ReleaseCapture();opening=seekable=initialPause=haveClip=clipVideoLimited=false;duration=position=wanted=0;restartSeek=-1;if(vlc.player)vlc.libvlc_media_player_stop(vlc.player);Text(playBtn,L"Play");RefreshClock();InvalidateRect(video,nullptr,TRUE);}
@@ -925,9 +995,9 @@ static bool VerifyOrRelink(SessionData& s,bool& relocated){
  for(size_t i=0;i<s.files.size();++i){auto f=Finger(s.files[i]);if(EqualFinger(f,s.fingers[i]))continue;bad.push_back(i);if(f.valid)++changed;else ++missing;if(bad.size()<=5)examples+=L"\n"+s.files[i];}
  if(bad.empty())return true;
  auto msg=L"Missing sources: "+std::to_wstring(missing)+L"\nModified sources: "+std::to_wstring(changed)+L"\n"+examples+L"\n\nLocate a folder containing the original files? Each replacement must match the saved size and last-write timestamp. Otherwise opening is canceled.";
- if(MessageBoxW(mainWnd,msg.c_str(),L"Source verification failed",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES)return false;
+ if(theme::Message(mainWnd,msg.c_str(),L"Source verification failed",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES)return false;
  auto folder=Pick(true,fs::path(s.files[bad.front()]).parent_path().wstring(),L"Locate original source recordings");if(folder.empty())return false;
- for(auto i:bad){auto candidate=(fs::path(folder.front())/Name(s.files[i])).wstring();if(!EqualFinger(s.fingers[i],Finger(candidate))){MessageBoxW(mainWnd,(L"Matching original not found:\n"+candidate+L"\n\nThe current session was not replaced.").c_str(),L"Relink failed",MB_OK|MB_ICONWARNING);return false;}s.files[i]=std::move(candidate);}
+ for(auto i:bad){auto candidate=(fs::path(folder.front())/Name(s.files[i])).wstring();if(!EqualFinger(s.fingers[i],Finger(candidate))){theme::Message(mainWnd,(L"Matching original not found:\n"+candidate+L"\n\nThe current session was not replaced.").c_str(),L"Relink failed",MB_OK|MB_ICONWARNING);return false;}s.files[i]=std::move(candidate);}
  if(!CheckSourcePaths(s))throw std::runtime_error("Relinking would duplicate source paths");relocated=true;return true;
 }
 static void OpenSession(const std::wstring& recent=L"",bool recovered=false){
@@ -937,7 +1007,7 @@ static void OpenSession(const std::wstring& recent=L"",bool recovered=false){
   for(size_t i=0;i<s.files.size();++i)if(!EqualFinger(s.fingers[i],Finger(s.files[i])))throw std::runtime_error("Source changed while opening session");
   if(!recovered)ClearRecovery();ClearPlayback();paths=std::move(s.files);fingerprints=std::move(s.fingers);plans=std::move(s.edits);output=std::move(s.destination);sessionPath=recovered?L"":file;sessionFileFinger=recovered?Fingerprint{}:before;sessionDirty=relocated||recovered;finalized=s.completed;lastRenderReport=std::move(s.lastRender);reviewMs=s.reviewMs;lastRenderMs=s.renderMs;lastOutputBytes=s.outputBytes;lastOutputKnown=s.outputKnown;reviewTick=GetTickCount64();current=-1;muted=s.mute;Text(muteBtn,muted?L"Unmute (M)":L"Mute (M)");
   SendMessageW(encoderBox,CB_SETCURSEL,s.encoder,0);SendMessageW(workersBox,CB_SETCURSEL,s.workers,0);SendMessageW(qualityBox,CB_SETCURSEL,s.quality,0);loadingSession=true;Text(customBox,s.custom);loadingSession=false;Text(outLabel,output.empty()?L"No output folder selected":output);sourceDir=fs::path(paths.front()).parent_path().wstring();if(!recovered)SavePref(L"SessionDir",fs::path(file).parent_path().wstring());SendMessageW(renderBar,PBM_SETPOS,0,0);PopulateQueue();LoadClip(s.selected,s.playhead);UpdateSessionTitle();RefreshPlan();Enable();if(!recovered)RememberRecent(file);Status((recovered?std::wstring(L"Recovered unsaved session; save as a new project. "):std::wstring(L"Session opened; "))+std::to_wstring(paths.size())+L" sources verified."+(relocated?L" Save to retain relocated paths.":L""));
- }catch(const std::exception& e){std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Could not open session",MB_OK|MB_ICONWARNING);}
+ }catch(const std::exception& e){std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Could not open session",MB_OK|MB_ICONWARNING);}
 }
 
 static void InitRecovery(){
@@ -946,8 +1016,8 @@ static void InitRecovery(){
   if(Finger(recoveryPath).valid){recoveryPrompt=true;int choice=LabeledChoice(L"Recover unsaved session?",L"An unsaved recovery snapshot remains from a previous run. Recover it, discard it, or leave it untouched?",L"Recover",L"Discard");if(choice==IDYES){OpenSession(recoveryPath,true);if(paths.empty())recoveryEnabled=false;}else if(choice==IDNO)ClearRecovery();else recoveryEnabled=false;recoveryPrompt=false;}
  }catch(...){recoveryEnabled=false;recoveryPrompt=false;Status(L"Automatic recovery unavailable; save sessions manually.");}
 }
-static void OpenOutputFolder(){std::error_code ec;if(output.empty()||!fs::is_directory(output,ec)||reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",output.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)MessageBoxW(mainWnd,L"Choose an existing output folder first.",L"Output folder",MB_OK|MB_ICONWARNING);}
-static void ShowKeys(){MessageBoxW(mainWnd,L"Playback: Space = Play/Pause; M = Mute\nLeft/Right = Seek 1 second\nComma/Period = Approximate previous/next frame\nCtrl+Left/Right = Previous/next recording\n\nEditing: A = Arrival; D = Departure\nI/O = Gap start/end; G = New gap; R = Reset\nEnter = Accept; X = Exclude; Ctrl+Z = Undo approval\n\nSessions: Ctrl+N = New; Ctrl+O = Open\nCtrl+S = Save; Ctrl+Shift+S = Save As",L"Keyboard shortcuts",MB_OK|MB_ICONINFORMATION);}
+static void OpenOutputFolder(){std::error_code ec;if(output.empty()||!fs::is_directory(output,ec)||reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",output.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)theme::Message(mainWnd,L"Choose an existing output folder first.",L"Output folder",MB_OK|MB_ICONWARNING);}
+static void ShowKeys(){theme::Message(mainWnd,L"Playback: Space = Play/Pause; M = Mute\nLeft/Right = Seek 1 second\nComma/Period = Approximate previous/next frame\nCtrl+Left/Right = Previous/next recording\n\nEditing: A = Arrival; D = Departure\nI/O = Gap start/end; G = New gap; R = Reset\nEnter = Accept; X = Exclude; Ctrl+Z = Undo approval\n\nSessions: Ctrl+N = New; Ctrl+O = Open\nCtrl+S = Save; Ctrl+Shift+S = Save As",L"Keyboard shortcuts",MB_OK|MB_ICONINFORMATION);}
 // Never unload an active VLC runtime just to change its configured directory.
 static void ChooseVlcFolder(){
  if(!vlc.player){if(InitVlc(true)&&current>=0)LoadClip(current,std::max<Ms>(0,restartSeek));return;}
@@ -960,9 +1030,9 @@ static void ChooseVlcFolder(){
  ec.clear();bool valid=fs::is_regular_file(fs::path(p)/L"libvlc.dll",ec);
  ec.clear();valid=valid&&fs::is_regular_file(fs::path(p)/L"libvlccore.dll",ec);
  ec.clear();valid=valid&&fs::is_directory(fs::path(p)/L"plugins",ec);
- if(!valid){MessageBoxW(mainWnd,L"Select the VLC installation folder containing libvlc.dll, libvlccore.dll and the plugins folder. The current player remains active.",L"VLC folder",MB_OK|MB_ICONWARNING);return;}
+ if(!valid){theme::Message(mainWnd,L"Select the VLC installation folder containing libvlc.dll, libvlccore.dll and the plugins folder. The current player remains active.",L"VLC folder",MB_OK|MB_ICONWARNING);return;}
  auto msg=L"Use this VLC folder on the next launch?\n\n"+p+L"\n\nThe current player remains active until you close and reopen TrailCam Editor. The new installation will be tested at startup.";
- if(MessageBoxW(mainWnd,msg.c_str(),L"Change VLC folder",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES){
+ if(theme::Message(mainWnd,msg.c_str(),L"Change VLC folder",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES){
   SavePref(L"VlcDir",p);Status(L"VLC folder saved for next launch. Current player remains active.");
  }
 }
@@ -1006,28 +1076,76 @@ static void AddQueueFiles(){
   PopulateQueue();CenterQueue();Text(clipLabel,std::to_wstring(current+1)+L" / "+std::to_wstring(paths.size())+L"   "+Name(paths[current]));
   RefreshPlan();Enable();RecoveryTick(true);SetFocus(mainWnd);
   Status(L"Added "+std::to_wstring(added.size())+L" recording(s); "+std::to_wstring(duplicates)+L" duplicate selection(s) skipped. Existing plans retained.");
- }catch(const std::exception& e){std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Add recordings",MB_OK|MB_ICONWARNING);Enable();}
+ }catch(const std::exception& e){std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Add recordings",MB_OK|MB_ICONWARNING);Enable();}
+}
+// Build a complete replacement before disturbing playback or the live session.
+// Retain the active clip, or use its next surviving neighbor, falling back to the last.
+struct QueueChange {
+ std::vector<std::wstring> files;
+ std::vector<EditPlan> edits;
+ std::vector<Fingerprint> fingers;
+ int active=-1;
+ bool reload=false;
+ int approved=0,excluded=0,pending=0;
+};
+static QueueChange PrepareRemoval(const std::vector<int>& rows,int active,
+ const std::vector<std::wstring>& files,const std::vector<EditPlan>& edits,
+ const std::vector<Fingerprint>& fingers){
+ if(active<0||active>=int(files.size())||files.size()!=edits.size()||files.size()!=fingers.size()
+    ||rows.empty()||rows.size()>files.size())throw std::runtime_error("Invalid queue");
+ QueueChange change;
+ std::vector<unsigned char> removed(files.size(),0);
+ for(int row:rows){
+  if(row<0||row>=int(files.size())||removed[row])throw std::runtime_error("Invalid selection");
+  removed[row]=1;
+  if(edits[row].state==EditPlan::State::Approved)++change.approved;
+  else if(edits[row].state==EditPlan::State::Excluded)++change.excluded;
+  else ++change.pending;
+ }
+ change.reload=removed[active]!=0;
+ auto kept=files.size()-rows.size();
+ change.files.reserve(kept);change.edits.reserve(kept);change.fingers.reserve(kept);
+ for(size_t i=0;i<files.size();++i){
+  if(int(i)==active)change.active=int(change.files.size());
+  if(removed[i])continue;
+  change.files.push_back(files[i]);change.edits.push_back(edits[i]);change.fingers.push_back(fingers[i]);
+ }
+ change.active=std::min(change.active,int(kept)-1);
+ return change;
 }
 static void RemoveQueueFile(){
  if(rendering||current<0||current>=int(paths.size()))return;
- if(paths.size()!=plans.size()||paths.size()!=fingerprints.size()){Status(L"Invalid current session queue.");return;}
- int selected=int(SendMessageW(queue,LB_GETCURSEL,0,0));if(selected<0||selected>=int(paths.size()))return;
- const auto& p=plans[selected];auto state=p.state==EditPlan::State::Approved?L"Approved":p.state==EditPlan::State::Excluded?L"Excluded":L"Pending";
- std::wstring msg=L"Remove this recording from the current session?\n\n"+Name(paths[selected])+L"\nStatus: "+state+L"\n\nIts editing plan will be removed from this session. The original file and any existing output videos will not be deleted.";
- if(paths.size()==1)msg+=L"\n\nThis is the last recording. Removing it starts an empty untitled session; any previously saved .tce file remains unchanged on disk.";
- if(MessageBoxW(mainWnd,msg.c_str(),L"Remove recording",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES){SetFocus(mainWnd);return;}
- if(paths.size()==1){
-  ClearRecovery();ClearPlayback();paths.clear();plans.clear();fingerprints.clear();current=-1;sessionPath.clear();sessionFileFinger={};sessionDirty=false;finalized=false;lastRenderReport.clear();ResetBatchStats();PopulateQueue();Text(clipLabel,L"Select MP4 recordings");SendMessageW(renderBar,PBM_SETPOS,0,0);UpdateSessionTitle();RefreshPlan();Enable();SetFocus(mainWnd);Status(L"Last recording removed. Empty session; original file untouched.");return;
+ int count=QueueCount();
+ if(count<=0||count>int(paths.size())||SendMessageW(queue,LB_GETCOUNT,0,0)!=int(paths.size()))return;
+ QueueChange change;
+ std::wstring msg;
+ try{
+  std::vector<int> rows(count);
+  if(SendMessageW(queue,LB_GETSELITEMS,count,reinterpret_cast<LPARAM>(rows.data()))!=count)return;
+  change=PrepareRemoval(rows,current,paths,plans,fingerprints);
+  if(count==1){
+   msg=L"Remove this recording from the current session?\n\n"+Name(paths[rows.front()])+
+    L"\nStatus: "+(change.approved?L"Approved":change.excluded?L"Excluded":L"Pending");
+  }else{
+   msg=L"Remove "+std::to_wstring(count)+L" recordings from the current session?\n\nApproved: "+
+    std::to_wstring(change.approved)+L"\nExcluded: "+std::to_wstring(change.excluded)+L"\nPending: "+std::to_wstring(change.pending);
+  }
+  msg+=L"\n\nThis removes the selected recordings and their editing plans from this session only. Original files and existing output videos will not be deleted.";
+  if(change.files.empty())msg+=L"\n\nThis clears the entire queue and starts an empty untitled session. Unsaved edits will be lost. Any saved .tce file remains unchanged on disk.";
+ }catch(...){Status(L"Could not prepare queue removal. No recordings removed.");return;}
+ if(theme::Message(mainWnd,msg.c_str(),count==1?L"Remove recording":L"Remove recordings",
+    MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES){SetFocus(queue);return;}
+ if(change.files.empty()){
+  ClearRecovery();ClearPlayback();paths.clear();plans.clear();fingerprints.clear();current=-1;sessionPath.clear();sessionFileFinger={};sessionDirty=false;finalized=false;lastRenderReport.clear();ResetBatchStats();PopulateQueue();Text(clipLabel,L"Select MP4 recordings");SendMessageW(renderBar,PBM_SETPOS,0,0);UpdateSessionTitle();RefreshPlan();Enable();SetFocus(mainWnd);Status(L"Queue cleared. Original recordings and output videos are unchanged.");return;
  }
- const bool removingActive=selected==current;
- if(removingActive)ClearPlayback();
- paths.erase(paths.begin()+selected);plans.erase(plans.begin()+selected);fingerprints.erase(fingerprints.begin()+selected);
- if(removingActive)current=-1;else if(selected<current)--current;
+ if(change.reload)ClearPlayback();
+ paths.swap(change.files);plans.swap(change.edits);fingerprints.swap(change.fingers);
+ current=change.reload?-1:change.active;
  QueueMembershipChanged();PopulateQueue();
- if(removingActive)LoadClip(std::min(selected,int(paths.size())-1));
+ if(change.reload)LoadClip(change.active);
  else{CenterQueue();Text(clipLabel,std::to_wstring(current+1)+L" / "+std::to_wstring(paths.size())+L"   "+Name(paths[current]));}
  RefreshPlan();Enable();RecoveryTick(true);SetFocus(mainWnd);
- Status(L"Recording removed from session. All remaining plans retained; original file untouched.");
+ Status(std::to_wstring(count)+(count==1?L" recording removed from session.":L" recordings removed from session.")+L" Original files untouched.");
 }
 static void StartScrub(){
  if(scrub==ScrubPhase::Live)return;
@@ -1139,6 +1257,7 @@ static void DrawReviewButton(const DRAWITEMSTRUCT& d){
      (accept?(pressed?RGB(26,88,55):RGB(38,122,76)):(pressed?RGB(112,39,42):RGB(161,54,58)));
  COLORREF fg=disabled?GetSysColor(COLOR_GRAYTEXT):highContrast?GetSysColor(pressed?COLOR_HIGHLIGHTTEXT:COLOR_BTNTEXT):RGB(255,255,255);
  COLORREF border=systemColors?GetSysColor(COLOR_BTNSHADOW):(accept?RGB(23,79,49):RGB(106,33,36));
+ if(disabled&&theme::Dark()){bg=theme::Field;fg=theme::Muted;border=theme::DisabledBorder;}
  HBRUSH fill=CreateSolidBrush(bg);if(fill){FillRect(d.hDC,&r,fill);DeleteObject(fill);}
  HBRUSH edge=CreateSolidBrush(border);if(edge){FrameRect(d.hDC,&r,edge);DeleteObject(edge);}
  if(font)SelectObject(d.hDC,font);
@@ -1154,8 +1273,12 @@ static void DrawQueue(const DRAWITEMSTRUCT& d){
  auto& p=plans[d.itemID];bool selected=(d.itemState&ODS_SELECTED)!=0;
  COLORREF c=RGB(90,90,90);std::wstring mark=L"o ";
  if(p.state==EditPlan::State::Excluded){c=RGB(176,40,40);mark=L"X ";}else if(p.state==EditPlan::State::Approved){if(p.Full()){c=RGB(22,120,63);mark=L"+ ";}else{c=RGB(156,108,0);mark=L"~ ";}}
- RECT r=d.rcItem;FillRect(d.hDC,&r,GetSysColorBrush(selected?COLOR_HIGHLIGHT:COLOR_WINDOW));RECT stripe=r;stripe.right=stripe.left+4;HBRUSH b=CreateSolidBrush(c);FillRect(d.hDC,&stripe,b);DeleteObject(b);r.left+=8;
- SetBkMode(d.hDC,TRANSPARENT);SetTextColor(d.hDC,selected?GetSysColor(COLOR_HIGHLIGHTTEXT):c);auto text=mark+(d.itemID<previouslyFinalized.size()&&previouslyFinalized[d.itemID]?std::wstring(L"[H] "):std::wstring())+std::to_wstring(d.itemID+1)+L". "+Name(paths[d.itemID]);DrawTextW(d.hDC,text.c_str(),-1,&r,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);if(d.itemState&ODS_FOCUS)DrawFocusRect(d.hDC,&d.rcItem);
+ bool dark=theme::Dark();
+ if(dark)c=p.state==EditPlan::State::Excluded?RGB(255,137,137):
+   p.state==EditPlan::State::Approved?(p.Full()?RGB(108,222,153):RGB(255,205,100)):theme::Text;
+ RECT r=d.rcItem;if(dark)theme::Fill(d.hDC,r,selected?theme::Selection:theme::Field);
+ else FillRect(d.hDC,&r,GetSysColorBrush(selected?COLOR_HIGHLIGHT:COLOR_WINDOW));RECT stripe=r;stripe.right=stripe.left+4;HBRUSH b=CreateSolidBrush(c);FillRect(d.hDC,&stripe,b);DeleteObject(b);r.left+=8;
+ SetBkMode(d.hDC,TRANSPARENT);SetTextColor(d.hDC,selected?(dark?theme::Text:GetSysColor(COLOR_HIGHLIGHTTEXT)):c);if(int(d.itemID)==current&&(!selected||QueueCount()>1))mark=L"> "+mark;auto text=mark+(d.itemID<previouslyFinalized.size()&&previouslyFinalized[d.itemID]?std::wstring(L"[H] "):std::wstring())+std::to_wstring(d.itemID+1)+L". "+Name(paths[d.itemID]);DrawTextW(d.hDC,text.c_str(),-1,&r,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);if(d.itemState&ODS_FOCUS)DrawFocusRect(d.hDC,&d.rcItem);
 }
 static Ms MouseTime(HWND h,LPARAM l){RECT r{};GetClientRect(h,&r);int x=static_cast<short>(LOWORD(l));return Ms(double(std::clamp(x-8,0,std::max(1,int(r.right)-16)))*duration/std::max(1,int(r.right)-16));}
 static LRESULT CALLBACK TimelineProc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){
@@ -1164,8 +1287,8 @@ static LRESULT CALLBACK TimelineProc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){
  case WM_LBUTTONUP:if(dragging){Seek(MouseTime(h,l),true);dragging=false;ReleaseCapture();}return 0;
  case WM_CAPTURECHANGED:if(dragging){dragging=false;pendingSeek=true;}return 0;
  case WM_ERASEBKGND:return 1;
- case WM_PAINT:{PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);HDC mem=CreateCompatibleDC(dc);HBITMAP bm=CreateCompatibleBitmap(dc,std::max(1,int(r.right)),std::max(1,int(r.bottom)));HGDIOBJ old=SelectObject(mem,bm);FillRect(mem,&r,GetSysColorBrush(COLOR_WINDOW));RECT bar{8,5,std::max(9,int(r.right)-8),25};HBRUSH b=CreateSolidBrush(duration?RGB(111,72,66):RGB(160,160,160));FillRect(mem,&bar,b);DeleteObject(b);
- if(duration>0){if(auto p=Plan()){auto px=[&](Ms t){return 8+int(double(std::clamp<Ms>(t,0,duration))/duration*(bar.right-8));};if(p->state!=EditPlan::State::Excluded){HBRUSH green=CreateSolidBrush(RGB(38,124,91));for(auto s:p->Segments()){RECT q{px(s.a),5,px(s.b),25};FillRect(mem,&q,green);}DeleteObject(green);}auto marker=[&](Ms t,COLORREF c){if(t<0)return;HPEN pen=CreatePen(PS_SOLID,2,c);auto op=SelectObject(mem,pen);int x=px(t);MoveToEx(mem,x,3,nullptr);LineTo(mem,x,29);SelectObject(mem,op);DeleteObject(pen);};marker(p->arrival,RGB(70,190,235));marker(p->departure,RGB(255,206,93));marker(p->pending,RGB(70,190,235));for(auto g:p->gaps){marker(g.a,RGB(70,190,235));marker(g.b,RGB(255,206,93));}}}SetBkMode(mem,TRANSPARENT);SelectObject(mem,font);SetTextColor(mem,GetSysColor(COLOR_WINDOWTEXT));if(duration>0){for(Ms t=0;t<=duration;t+=5000){int x=8+int(double(t)/duration*(bar.right-8));MoveToEx(mem,x,26,nullptr);LineTo(mem,x,31);auto txt=std::to_wstring(t/1000)+L"s";TextOutW(mem,std::min(x,std::max(0,int(r.right)-30)),32,txt.c_str(),int(txt.size()));}int x=8+int(double(position)/duration*(bar.right-8));HPEN pen=CreatePen(PS_SOLID,3,RGB(255,255,255));HGDIOBJ op=SelectObject(mem,pen);MoveToEx(mem,x,5,nullptr);LineTo(mem,x,25);SelectObject(mem,op);DeleteObject(pen);}BitBlt(dc,0,0,r.right,r.bottom,mem,0,0,SRCCOPY);SelectObject(mem,old);DeleteObject(bm);DeleteDC(mem);EndPaint(h,&ps);return 0;}}
+ case WM_PAINT:{PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);HDC mem=CreateCompatibleDC(dc);HBITMAP bm=CreateCompatibleBitmap(dc,std::max(1,int(r.right)),std::max(1,int(r.bottom)));HGDIOBJ old=SelectObject(mem,bm);FillRect(mem,&r,theme::Dark()?theme::GetBrushes().bg:GetSysColorBrush(COLOR_WINDOW));RECT bar{8,5,std::max(9,int(r.right)-8),25};HBRUSH b=CreateSolidBrush(duration?RGB(111,72,66):RGB(160,160,160));FillRect(mem,&bar,b);DeleteObject(b);
+ if(duration>0){if(auto p=Plan()){auto px=[&](Ms t){return 8+int(double(std::clamp<Ms>(t,0,duration))/duration*(bar.right-8));};if(p->state!=EditPlan::State::Excluded){HBRUSH green=CreateSolidBrush(RGB(38,124,91));for(auto s:p->Segments()){RECT q{px(s.a),5,px(s.b),25};FillRect(mem,&q,green);}DeleteObject(green);}auto marker=[&](Ms t,COLORREF c){if(t<0)return;HPEN pen=CreatePen(PS_SOLID,2,c);auto op=SelectObject(mem,pen);int x=px(t);MoveToEx(mem,x,3,nullptr);LineTo(mem,x,29);SelectObject(mem,op);DeleteObject(pen);};marker(p->arrival,RGB(70,190,235));marker(p->departure,RGB(255,206,93));marker(p->pending,RGB(70,190,235));for(auto g:p->gaps){marker(g.a,RGB(70,190,235));marker(g.b,RGB(255,206,93));}}}SetBkMode(mem,TRANSPARENT);SelectObject(mem,font);if(theme::Dark()){SetTextColor(mem,theme::Text);SelectObject(mem,GetStockObject(DC_PEN));SetDCPenColor(mem,theme::Muted);}else SetTextColor(mem,GetSysColor(COLOR_WINDOWTEXT));if(duration>0){for(Ms t=0;t<=duration;t+=5000){int x=8+int(double(t)/duration*(bar.right-8));MoveToEx(mem,x,26,nullptr);LineTo(mem,x,31);auto txt=std::to_wstring(t/1000)+L"s";TextOutW(mem,std::min(x,std::max(0,int(r.right)-30)),32,txt.c_str(),int(txt.size()));}int x=8+int(double(position)/duration*(bar.right-8));HPEN pen=CreatePen(PS_SOLID,3,RGB(255,255,255));HGDIOBJ op=SelectObject(mem,pen);MoveToEx(mem,x,5,nullptr);LineTo(mem,x,25);SelectObject(mem,op);DeleteObject(pen);}BitBlt(dc,0,0,r.right,r.bottom,mem,0,0,SRCCOPY);SelectObject(mem,old);DeleteObject(bm);DeleteDC(mem);EndPaint(h,&ps);return 0;}}
  return DefWindowProcW(h,m,w,l);}
 // Batch child positioning; avoid painting controls while other controls still occupy old rectangles.
 static void RefreshLayoutPaint(bool immediate=false){
@@ -1190,11 +1313,11 @@ static void Layout(){
  }
  bool applied=batch&&EndDeferWindowPos(batch);
  if(!applied){for(const auto& p:placements)SetWindowPos(p.h,nullptr,p.x,p.y,p.w,p.ht,flags);}
- CenterQueue();
+ UpdateQueueHeading();
  // Include owner-drawn buttons and dependency indicators despite WS_CLIPCHILDREN.
  RefreshLayoutPaint();
 }
-static void ChooseFFmpeg(){auto v=Pick(true,ffDir,L"Select the folder containing ffmpeg.exe and ffprobe.exe");if(v.empty())return;auto dir=v.front();std::error_code ec;if(!fs::is_regular_file(fs::path(dir)/L"ffmpeg.exe",ec)||!fs::is_regular_file(fs::path(dir)/L"ffprobe.exe",ec)){MessageBoxW(mainWnd,L"Both ffmpeg.exe and ffprobe.exe must be in the selected folder.",L"FFmpeg folder",MB_OK|MB_ICONWARNING);return;}ffDir=dir;SavePref(L"FFmpegDir",ffDir);RefreshFF();RequestSample();if(haveClip&&current>=0)LoadClip(current,position);Enable();Status(L"FFmpeg and FFprobe found: "+ffDir+L" (runtime checked at finalization).");}
+static void ChooseFFmpeg(){auto v=Pick(true,ffDir,L"Select the folder containing ffmpeg.exe and ffprobe.exe");if(v.empty())return;auto dir=v.front();std::error_code ec;if(!fs::is_regular_file(fs::path(dir)/L"ffmpeg.exe",ec)||!fs::is_regular_file(fs::path(dir)/L"ffprobe.exe",ec)){theme::Message(mainWnd,L"Both ffmpeg.exe and ffprobe.exe must be in the selected folder.",L"FFmpeg folder",MB_OK|MB_ICONWARNING);return;}ffDir=dir;SavePref(L"FFmpegDir",ffDir);RefreshFF();RequestSample();if(haveClip&&current>=0)LoadClip(current,position);Enable();Status(L"FFmpeg and FFprobe found: "+ffDir+L" (runtime checked at finalization).");}
 // Runtime-created native dialog: no changes to the .rc or Visual Studio project.
 enum {CD_FILE=501,CD_BROWSE,CD_H264,CD_HEVC,CD_AV1,CD_RATE,CD_WORKERS,CD_OPEN,CD_CLOSE,CD_DATES,CD_AUDIO,CD_FADE,CD_ESTIMATE,CD_CUDA,CD_CHANNELS,CD_PRESET};
 struct CompileDialogData {CompileOptions options;int64_t frames=0;size_t clips=0,segments=0,excluded=0;std::wstring rates[3];};
@@ -1210,9 +1333,13 @@ static std::wstring PickCompileFile(HWND owner,const std::wstring& initial){
  ComPtr<IFileSaveDialog> dlg;if(FAILED(CoCreateInstance(CLSID_FileSaveDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return {};
  FILEOPENDIALOGOPTIONS opts{};dlg->GetOptions(&opts);dlg->SetOptions((opts&~FOS_OVERWRITEPROMPT)|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR|FOS_NOTESTFILECREATE);COMDLG_FILTERSPEC spec[]={{L"MP4 video (*.mp4)",L"*.mp4"}};dlg->SetFileTypes(1,spec);dlg->SetDefaultExtension(L"mp4");dlg->SetTitle(L"Choose a new compiled video file");auto p=fs::path(initial);dlg->SetFileName(p.filename().c_str());ComPtr<IShellItem> folder;if(SUCCEEDED(SHCreateItemFromParsingName(p.parent_path().c_str(),nullptr,IID_PPV_ARGS(&folder))))dlg->SetFolder(folder.Get());if(FAILED(dlg->Show(owner)))return {};ComPtr<IShellItem> item;PWSTR raw=nullptr;if(FAILED(dlg->GetResult(&item))||FAILED(item->GetDisplayName(SIGDN_FILESYSPATH,&raw)))return {};std::wstring result=raw;CoTaskMemFree(raw);return result;
 }
-static HWND CompileControl(HWND d,const wchar_t* cls,const wchar_t* text,DWORD style,int id,int x,int y,int w,int h,DWORD ex=0){RECT r{x,y,x+w,y+h};MapDialogRect(d,&r);auto c=CreateWindowExW(ex,cls,text,WS_CHILD|WS_VISIBLE|style,r.left,r.top,r.right-r.left,r.bottom-r.top,d,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),inst,nullptr);if(!c)throw std::runtime_error("Could not create compilation dialog control");SendMessageW(c,WM_SETFONT,SendMessageW(d,WM_GETFONT,0,0),TRUE);return c;}
+static HWND CompileControl(HWND d,const wchar_t* cls,const wchar_t* text,DWORD style,int id,int x,int y,int w,int h,DWORD ex=0){RECT r{x,y,x+w,y+h};MapDialogRect(d,&r);auto c=CreateWindowExW(ex,cls,text,theme::ControlStyle(cls,style)|WS_CHILD|WS_VISIBLE,r.left,r.top,r.right-r.left,r.bottom-r.top,d,reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),inst,nullptr);if(!c)throw std::runtime_error("Could not create compilation dialog control");SendMessageW(c,WM_SETFONT,SendMessageW(d,WM_GETFONT,0,0),TRUE);return c;}
 static void CompileEstimate(HWND d,const CompileDialogData& data){auto rate=ParseCustomMbps(WindowText(GetDlgItem(d,CD_RATE)));std::wstring value=L"Estimated output: enter a valid bitrate";bool valid=rate>=100000&&rate<=CompileMaxRate(data.options.codec);if(valid){wchar_t b[100]{};swprintf_s(b,L"Estimated output: %.3f GB (video + audio; actual varies)",double(rate+192000)*double(data.frames)*1001/30000/8e9);value=b;}Text(GetDlgItem(d,CD_ESTIMATE),value);EnableWindow(GetDlgItem(d,IDOK),valid);}
 static INT_PTR CALLBACK CompileDialogProc(HWND d,UINT m,WPARAM w,LPARAM l){
+ LRESULT value{};
+ if(theme::ParentMessage(d,m,w,l,value))
+  return m>=WM_CTLCOLORMSGBOX&&m<=WM_CTLCOLORSTATIC?value:TRUE;
+ if(m==WM_SETTINGCHANGE||m==WM_SYSCOLORCHANGE){theme::ApplyWindow(d);return TRUE;}
  auto data=reinterpret_cast<CompileDialogData*>(GetWindowLongPtrW(d,DWLP_USER));
  try{
  if(m==WM_INITDIALOG){data=reinterpret_cast<CompileDialogData*>(l);SetWindowLongPtrW(d,DWLP_USER,reinterpret_cast<LONG_PTR>(data));auto& o=data->options;
@@ -1228,17 +1355,17 @@ static INT_PTR CALLBACK CompileDialogProc(HWND d,UINT m,WPARAM w,LPARAM l){
   label(L"Transitions",9,209,260);check(CD_OPEN,L"Opening fade from black",223,o.opening);check(CD_CLOSE,L"Closing fade to black",239,o.closing);check(CD_DATES,L"Fade through black between recording dates",255,o.dates);check(CD_AUDIO,L"Matching audio fades",271,o.audio);
   label(L"Fade duration (each side)",9,293,115);CompileControl(d,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_TABSTOP|WS_VSCROLL,CD_FADE,126,290,92,92);static const int fades[]={500,1000,1500,2000,3000,5000};int fi=1;for(int i=0;i<6;++i){auto t=Seconds(fades[i])+L" s";SendDlgItemMessageW(d,CD_FADE,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(t.c_str()));if(fades[i]==o.fadeMs)fi=i;}SendDlgItemMessageW(d,CD_FADE,CB_SETCURSEL,fi,0);
   label(L"Estimated runtime (frame-aligned): "+Time((FrameUs(data->frames)+500)/1000),9,316,305);label(std::to_wstring(data->clips)+L" approved recordings | "+std::to_wstring(data->segments)+L" segments | "+std::to_wstring(data->excluded)+L" excluded",9,330,305);CompileControl(d,L"STATIC",L"",SS_LEFT,CD_ESTIMATE,9,344,305,12);label(L"Direct from originals. No individual edited files required.",9,360,305);
-  CompileControl(d,L"BUTTON",L"Compile video",BS_DEFPUSHBUTTON|WS_TABSTOP|WS_GROUP,IDOK,173,379,86,17);CompileControl(d,L"BUTTON",L"Cancel",BS_PUSHBUTTON|WS_TABSTOP,IDCANCEL,263,379,50,17);CompileEstimate(d,*data);SetFocus(GetDlgItem(d,CD_FILE));return FALSE;
+  CompileControl(d,L"BUTTON",L"Compile video",BS_DEFPUSHBUTTON|WS_TABSTOP|WS_GROUP,IDOK,173,379,86,17);CompileControl(d,L"BUTTON",L"Cancel",BS_PUSHBUTTON|WS_TABSTOP,IDCANCEL,263,379,50,17);CompileEstimate(d,*data);theme::ApplyWindow(d);SetFocus(GetDlgItem(d,CD_FILE));return FALSE;
  }
  if(m==WM_CLOSE){EndDialog(d,IDCANCEL);return TRUE;}if(m!=WM_COMMAND||!data)return FALSE;int id=LOWORD(w);auto& o=data->options;
  if(id==IDCANCEL){EndDialog(d,IDCANCEL);return TRUE;}
  if(id==CD_BROWSE){auto p=PickCompileFile(d,WindowText(GetDlgItem(d,CD_FILE)));if(!p.empty())Text(GetDlgItem(d,CD_FILE),p);return TRUE;}
  if(id>=CD_H264&&id<=CD_AV1&&HIWORD(w)==BN_CLICKED){data->rates[o.codec]=WindowText(GetDlgItem(d,CD_RATE));o.codec=id-CD_H264;CheckRadioButton(d,CD_H264,CD_AV1,id);Text(GetDlgItem(d,CD_RATE),data->rates[o.codec]);CompileEstimate(d,*data);return TRUE;}
  if(id==CD_RATE&&HIWORD(w)==EN_CHANGE){if(GetDlgItem(d,CD_ESTIMATE))CompileEstimate(d,*data);return TRUE;}
- if(id==IDOK){auto rate=ParseCustomMbps(WindowText(GetDlgItem(d,CD_RATE)));if(rate<100000||rate>CompileMaxRate(o.codec)){MessageBoxW(d,L"Enter a valid bitrate (0.1 to 40 Mbps; HEVC maximum 15 Mbps).",L"Video bitrate",MB_OK|MB_ICONWARNING);return TRUE;}auto file=fs::path(WindowText(GetDlgItem(d,CD_FILE)));if(!file.is_absolute()||!SamePath(file.extension().wstring(),L".mp4")||file.filename().empty()||!fs::is_directory(file.parent_path())||fs::exists(file)){MessageBoxW(d,L"Choose a new .mp4 file in an existing folder. Existing files will not be overwritten.",L"Output filename",MB_OK|MB_ICONWARNING);return TRUE;}
-  auto parent=fs::canonical(file.parent_path());for(auto& p:paths)if(fs::equivalent(parent,fs::path(p).parent_path())){MessageBoxW(d,L"Choose a compilation output folder separate from original recordings.",L"Output folder",MB_OK|MB_ICONWARNING);return TRUE;}
+ if(id==IDOK){auto rate=ParseCustomMbps(WindowText(GetDlgItem(d,CD_RATE)));if(rate<100000||rate>CompileMaxRate(o.codec)){theme::Message(d,L"Enter a valid bitrate (0.1 to 40 Mbps; HEVC maximum 15 Mbps).",L"Video bitrate",MB_OK|MB_ICONWARNING);return TRUE;}auto file=fs::path(WindowText(GetDlgItem(d,CD_FILE)));if(!file.is_absolute()||!SamePath(file.extension().wstring(),L".mp4")||file.filename().empty()||!fs::is_directory(file.parent_path())||fs::exists(file)){theme::Message(d,L"Choose a new .mp4 file in an existing folder. Existing files will not be overwritten.",L"Output filename",MB_OK|MB_ICONWARNING);return TRUE;}
+  auto parent=fs::canonical(file.parent_path());for(auto& p:paths)if(fs::equivalent(parent,fs::path(p).parent_path())){theme::Message(d,L"Choose a compilation output folder separate from original recordings.",L"Output folder",MB_OK|MB_ICONWARNING);return TRUE;}
   o.file=(parent/file.filename()).wstring();o.rate=rate;data->rates[o.codec]=WindowText(GetDlgItem(d,CD_RATE));o.workers=int(SendDlgItemMessageW(d,CD_WORKERS,CB_GETCURSEL,0,0))+1;int f=int(SendDlgItemMessageW(d,CD_FADE,CB_GETCURSEL,0,0));static const int fades[]={500,1000,1500,2000,3000,5000};o.fadeMs=f>=0&&f<6?fades[f]:1000;auto checked=[&](int i){return IsDlgButtonChecked(d,i)==BST_CHECKED;};o.opening=checked(CD_OPEN);o.closing=checked(CD_CLOSE);o.dates=checked(CD_DATES);o.audio=checked(CD_AUDIO);o.cudaDecode=checked(CD_CUDA);o.channels=SendDlgItemMessageW(d,CD_CHANNELS,CB_GETCURSEL,0,0)==1?2:1;o.preset=SendDlgItemMessageW(d,CD_PRESET,CB_GETCURSEL,0,0)==1?7:5;EndDialog(d,IDOK);return TRUE;}
- }catch(const std::exception& e){std::string t=e.what();MessageBoxW(d,std::wstring(t.begin(),t.end()).c_str(),L"Compile video",MB_OK|MB_ICONWARNING);if(m==WM_INITDIALOG)EndDialog(d,IDCANCEL);return TRUE;}return FALSE;
+ }catch(const std::exception& e){std::string t=e.what();theme::Message(d,std::wstring(t.begin(),t.end()).c_str(),L"Compile video",MB_OK|MB_ICONWARNING);if(m==WM_INITDIALOG)EndDialog(d,IDCANCEL);return TRUE;}return FALSE;
 }
 static bool ShowCompileDialog(CompileDialogData& data){
  // Standard DLGTEMPLATE header (DWORD-aligned); controls are created on WM_INITDIALOG.
@@ -1257,7 +1384,7 @@ static void BeginCompile(){
   spec.jobs.clear();spec.sources.clear();spec.totalFrames=0;spec.excluded=0;spec.options=o;spec.session=sessionPath;spec.runId=CompileRunId(spec.session,o.file);activeCompileId=spec.runId;PrepareCompileJobs(spec,paths,plans,fingerprints);for(auto& p:spec.sources)if(!EqualFinger(p.second,Finger(p.first)))throw std::runtime_error("Source changed since review; reload the session");if(fs::exists(o.file))throw std::runtime_error("Output already exists; nothing overwritten");
   SavePref(L"CompileCodec",std::to_wstring(o.codec));SavePref(L"CompileWorkers",std::to_wstring(o.workers));SavePref(L"CompileFadeMs",std::to_wstring(o.fadeMs));SavePref(L"CompileOpening",std::to_wstring(o.opening));SavePref(L"CompileClosing",std::to_wstring(o.closing));SavePref(L"CompileDates",std::to_wstring(o.dates));SavePref(L"CompileAudio",std::to_wstring(o.audio));SavePref(L"CompileCudaDecode",std::to_wstring(o.cudaDecode));SavePref(L"CompileChannels",std::to_wstring(o.channels));SavePref(L"CompilePreset",std::to_wstring(o.preset));SavePref(L"CompileDir",fs::path(o.file).parent_path().wstring());for(int c=0;c<3;++c){auto n=ParseCustomMbps(d.rates[c]);if(n&&n<=CompileMaxRate(c))SavePref(CompileRatePref(c).c_str(),d.rates[c]);}
   if(vlc.player&&haveClip){ResetScrub();if(GetCapture()==timeline)ReleaseCapture();vlc.libvlc_media_player_set_pause(vlc.player,1);ApplyMute();}RecoveryTick(true);stopRender=false;renderFailed=false;renderDone=false;publishing=false;stagedCount=publishedCount=copiedCount=gpuCount=cpuCount=fallbackCount=0;compilePhase=0;completedDurationCorrections.clear();{std::lock_guard<std::mutex> lock(renderMutex);renderDetail=L"Preparing direct compilation...";renderResult.clear();}renderTotal=spec.jobs.size();renderStarted=GetTickCount64();compiling=rendering=true;SendMessageW(renderBar,PBM_SETRANGE32,0,1000);SendMessageW(renderBar,PBM_SETPOS,0,0);Enable();Status(L"Preparing direct compilation...");renderThread=std::thread(CompileBatch,std::move(spec));
- }catch(const std::exception& e){compiling=rendering=false;Enable();std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Compilation could not start",MB_OK|MB_ICONWARNING);}
+ }catch(const std::exception& e){compiling=rendering=false;Enable();std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Compilation could not start",MB_OK|MB_ICONWARNING);}
 }
 static void ApplyCompletedDurationCorrections(){
  bool changed=false;
@@ -1274,7 +1401,7 @@ static void RecordSuccessfulCompile(){
  // the current editing session as individually finalized or overwrites its statistics.
  try{auto s=CaptureSession();if(!ParseCustomMbps(s.custom))s.custom=L"6";auto dir=HistoryDir().parent_path()/L"CompileHistory";fs::create_directories(dir);auto file=(dir/(L"Compiled-"+activeCompileId+L".tce")).wstring();if(fs::exists(file))throw std::runtime_error("History filename collision");SaveProjectAtomic(file,Utf8(EncodeSession(s)));lastCompileReport+=L"\nCompilation history saved.";try{WriteLog(HistoryDir().parent_path()/L"CompileLogs"/activeCompileId/L"summary.txt",L"History snapshot: "+file);}catch(...){lastCompileReport+=L"\nWarning: snapshot path could not be appended to summary.";}}catch(...){lastCompileReport+=L"\nWarning: video published, but compilation history could not be saved.";}try{RefreshHistory();}catch(...){}
 }
-static void OpenCompileLogs(){try{auto dir=HistoryDir().parent_path()/L"CompileLogs";fs::create_directories(dir);if(reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",dir.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)throw std::runtime_error("Could not open compilation logs");}catch(...){MessageBoxW(mainWnd,L"Could not open compilation logs folder.",L"Compile logs",MB_OK|MB_ICONWARNING);}}
+static void OpenCompileLogs(){try{auto dir=HistoryDir().parent_path()/L"CompileLogs";fs::create_directories(dir);if(reinterpret_cast<INT_PTR>(ShellExecuteW(mainWnd,L"open",dir.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)throw std::runtime_error("Could not open compilation logs");}catch(...){theme::Message(mainWnd,L"Could not open compilation logs folder.",L"Compile logs",MB_OK|MB_ICONWARNING);}}
 struct CompileHistoryRow {fs::path dir;std::wstring cells[8],output,details,session;};
 struct CompileHistoryGroup {std::wstring session,cells[5],details;std::vector<size_t> attempts;};
 struct CompileHistoryData {
@@ -1376,6 +1503,10 @@ static void HistoryNavigate(HWND d,CompileHistoryData& data){
  else if(data.allScope&&data.group>=0){SaveHistoryColumns(d,data);data.group=-1;PopulateCompileHistory(d,data,data.returnGroup);}
 }
 static INT_PTR CALLBACK CompileHistoryProc(HWND d,UINT m,WPARAM w,LPARAM l){
+ LRESULT value{};
+ if(theme::ParentMessage(d,m,w,l,value))
+  return m>=WM_CTLCOLORMSGBOX&&m<=WM_CTLCOLORSTATIC?value:TRUE;
+ if(m==WM_SETTINGCHANGE||m==WM_SYSCOLORCHANGE){theme::ApplyWindow(d);return TRUE;}
  auto data=reinterpret_cast<CompileHistoryData*>(GetWindowLongPtrW(d,DWLP_USER));
  try{if(m==WM_INITDIALOG){data=reinterpret_cast<CompileHistoryData*>(l);SetWindowLongPtrW(d,DWLP_USER,reinterpret_cast<LONG_PTR>(data));
   CompileControl(d,L"BUTTON",L"Current session",BS_AUTORADIOBUTTON|WS_GROUP|WS_TABSTOP,608,8,8,95,16);CompileControl(d,L"BUTTON",L"All sessions",BS_AUTORADIOBUTTON|WS_TABSTOP,609,107,8,85,16);CompileControl(d,L"BUTTON",L"View attempts...",BS_PUSHBUTTON|WS_GROUP|WS_TABSTOP,610,468,8,130,17);
@@ -1385,7 +1516,7 @@ static INT_PTR CALLBACK CompileHistoryProc(HWND d,UINT m,WPARAM w,LPARAM l){
   CompileControl(d,L"BUTTON",L"Open log folder",BS_PUSHBUTTON|WS_TABSTOP,602,8,264,94,17);CompileControl(d,L"BUTTON",L"View summary",BS_PUSHBUTTON|WS_TABSTOP,603,106,264,85,17);CompileControl(d,L"BUTTON",L"Open output folder",BS_PUSHBUTTON|WS_TABSTOP,605,195,264,105,17);CompileControl(d,L"BUTTON",L"Play video",BS_PUSHBUTTON|WS_TABSTOP,606,304,264,75,17);CompileControl(d,L"BUTTON",L"Close",BS_DEFPUSHBUTTON|WS_TABSTOP,IDCANCEL,538,264,60,17);
   PopulateCompileHistory(d,*data);
   int x=0,y=0,width=0,height=0;std::wistringstream savedWindow(ReadPref(L"CompileHistoryWindow"));if(savedWindow>>x>>y>>width>>height&&x>=-100000&&x<=100000&&y>=-100000&&y<=100000&&width>=720&&width<=10000&&height>=400&&height<=10000){RECT r{x,y,x+width,y+height};auto mon=MonitorFromRect(&r,MONITOR_DEFAULTTONULL);MONITORINFO mi{};mi.cbSize=sizeof(mi);if(mon&&GetMonitorInfoW(mon,&mi)){width=std::min<int>(std::max(width,780),mi.rcWork.right-mi.rcWork.left);height=std::min<int>(std::max(height,460),mi.rcWork.bottom-mi.rcWork.top);x=std::clamp<int>(x,mi.rcWork.left,mi.rcWork.right-width);y=std::clamp<int>(y,mi.rcWork.top,mi.rcWork.bottom-height);SetWindowPos(d,nullptr,x,y,width,height,SWP_NOZORDER|SWP_NOACTIVATE);}}
-  LayoutHistory(d);SetFocus(list);return FALSE;}
+  LayoutHistory(d);theme::ApplyWindow(d);if(auto tip=ListView_GetToolTips(list))theme::ApplyControl(tip);SetFocus(list);return FALSE;}
   if(m==WM_GETMINMAXINFO){auto* mm=reinterpret_cast<MINMAXINFO*>(l);RECT q{0,0,500,250};MapDialogRect(d,&q);mm->ptMinTrackSize.x=std::max<LONG>(q.right,780);mm->ptMinTrackSize.y=std::max<LONG>(q.bottom,460);return TRUE;}
   if(m==WM_SIZE&&data&&data->ready&&w!=SIZE_MINIMIZED){LayoutHistory(d);return TRUE;}
   if(m==WM_CLOSE){if(data&&data->ready)SaveHistoryLayout(d,*data);EndDialog(d,IDCANCEL);return TRUE;}
@@ -1393,20 +1524,20 @@ static INT_PTR CALLBACK CompileHistoryProc(HWND d,UINT m,WPARAM w,LPARAM l){
   if(m!=WM_COMMAND||!data)return FALSE;int id=LOWORD(w);if(id==IDCANCEL){if(data->ready)SaveHistoryLayout(d,*data);EndDialog(d,IDCANCEL);return TRUE;}
   if(id==608||id==609){if(id==608&&data->currentSession.empty())return TRUE;bool all=id==609;SavePref(L"CompileHistoryScope",all?L"all":L"current");if(data->allScope!=all||data->group>=0){SaveHistoryColumns(d,*data);data->allScope=all;data->group=-1;PopulateCompileHistory(d,*data);}return TRUE;}
   if(id==610){HistoryNavigate(d,*data);return TRUE;}
-  if(id==602||id==603||id==605||id==606){auto r=SelectedHistoryRow(d,*data);if(!r)return TRUE;fs::path p=r->dir;if(id==603)p/=L"summary.txt";if(id==605||id==606){if(id==606?!HistoryOutputExists(r):!HistoryFolderExists(r)){MessageBoxW(d,L"The recorded output file or folder is no longer available.",L"Compilation history",MB_OK|MB_ICONINFORMATION);return TRUE;}p=r->output;if(id==605)p=p.parent_path();}if(reinterpret_cast<INT_PTR>(ShellExecuteW(d,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)MessageBoxW(d,L"Could not open the requested file or folder.",L"Compilation history",MB_OK|MB_ICONWARNING);return TRUE;}
- }catch(...){MessageBoxW(d,L"Could not display compilation history.",L"Compilation history",MB_OK|MB_ICONWARNING);EndDialog(d,IDCANCEL);return TRUE;}return FALSE;
+  if(id==602||id==603||id==605||id==606){auto r=SelectedHistoryRow(d,*data);if(!r)return TRUE;fs::path p=r->dir;if(id==603)p/=L"summary.txt";if(id==605||id==606){if(id==606?!HistoryOutputExists(r):!HistoryFolderExists(r)){theme::Message(d,L"The recorded output file or folder is no longer available.",L"Compilation history",MB_OK|MB_ICONINFORMATION);return TRUE;}p=r->output;if(id==605)p=p.parent_path();}if(reinterpret_cast<INT_PTR>(ShellExecuteW(d,L"open",p.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)theme::Message(d,L"Could not open the requested file or folder.",L"Compilation history",MB_OK|MB_ICONWARNING);return TRUE;}
+ }catch(...){theme::Message(d,L"Could not display compilation history.",L"Compilation history",MB_OK|MB_ICONWARNING);EndDialog(d,IDCANCEL);return TRUE;}return FALSE;
 }
 static void ShowSessionCompileHistory(){
  try{CompileHistoryData data;data.currentSession=sessionPath;data.allScope=sessionPath.empty()||ReadPref(L"CompileHistoryScope")==L"all";auto root=HistoryDir().parent_path()/L"CompileLogs";
   if(fs::exists(root))for(const auto& e:fs::directory_iterator(root)){try{std::error_code ec;if(!e.is_directory(ec)||e.is_symlink(ec))continue;auto dir=e.path();if(!fs::is_regular_file(dir/L"settings.txt",ec)&&!fs::is_regular_file(dir/L"summary.txt",ec))continue;data.rows.push_back(LoadCompileHistoryRow(dir));}catch(...){++data.skipped;}}
   BuildHistoryGroups(data);
   std::vector<WORD> t;auto dw=[&](DWORD n){t.push_back(WORD(n));t.push_back(WORD(n>>16));};auto str=[&](const wchar_t* v){while(*v)t.push_back(WORD(*v++));t.push_back(0);};dw(WS_POPUP|WS_CAPTION|WS_SYSMENU|WS_THICKFRAME|DS_MODALFRAME|DS_CENTER|DS_SETFONT);dw(0);t.push_back(0);t.push_back(0);t.push_back(0);t.push_back(640);t.push_back(306);t.push_back(0);t.push_back(0);str(L"Compilation history");t.push_back(9);str(L"Segoe UI");if(DialogBoxIndirectParamW(inst,reinterpret_cast<const DLGTEMPLATE*>(t.data()),mainWnd,CompileHistoryProc,reinterpret_cast<LPARAM>(&data))==-1)throw std::runtime_error("Cannot open history dialog");
- }catch(...){MessageBoxW(mainWnd,L"Could not read compilation history.",L"Compilation history",MB_OK|MB_ICONWARNING);}
+ }catch(...){theme::Message(mainWnd,L"Could not read compilation history.",L"Compilation history",MB_OK|MB_ICONWARNING);}
 }
 static void CompileTick(){
  auto done=stagedCount.load();int phase=compilePhase.load();Ms elapsed=Ms(GetTickCount64()-renderStarted);std::wstring detail,result;{std::lock_guard<std::mutex> lock(renderMutex);detail=renderDetail;result=renderResult;}
  int progress=phase==0?(renderTotal?int(done*850/renderTotal):0):phase==1?850:phase==2?950:990;SendMessageW(renderBar,PBM_SETPOS,progress,0);std::wstring status=L"Compile "+std::to_wstring(done)+L" / "+std::to_wstring(renderTotal)+L" | Elapsed "+Time(elapsed)+L" | ";if(phase==0&&done>0&&done<renderTotal&&!Stopping())status+=L"Encode ETA ~"+Time(Ms(double(elapsed)*(renderTotal-done)/done))+L" | ";Status(status+(stopRender.load()&&!publishing.load()?L"Canceling...":detail));EnableWindow(cancelBtn,!publishing.load()&&!Stopping());
- if(!renderDone.load())return;if(renderThread.joinable())renderThread.join();{std::lock_guard<std::mutex> lock(renderMutex);result=renderResult;}bool success=publishedCount.load()==1&&!renderFailed.load();rendering=compiling=false;SendMessageW(renderBar,PBM_SETPOS,success?1000:0,0);lastCompileReport=result+L"\nElapsed: "+Time(elapsed);if(success){ApplyCompletedDurationCorrections();RecordSuccessfulCompile();}else completedDurationCorrections.clear();reviewTick=GetTickCount64();RefreshPlan();Enable();Status(success?L"Compilation complete. Originals untouched.":L"Compilation stopped. See report for staging and logs.");MessageBoxW(mainWnd,lastCompileReport.c_str(),success?L"Video compiled":L"Compilation stopped",MB_OK|(success?MB_ICONINFORMATION:MB_ICONWARNING));
+ if(!renderDone.load())return;if(renderThread.joinable())renderThread.join();{std::lock_guard<std::mutex> lock(renderMutex);result=renderResult;}bool success=publishedCount.load()==1&&!renderFailed.load();rendering=compiling=false;SendMessageW(renderBar,PBM_SETPOS,success?1000:0,0);lastCompileReport=result+L"\nElapsed: "+Time(elapsed);if(success){ApplyCompletedDurationCorrections();RecordSuccessfulCompile();}else completedDurationCorrections.clear();reviewTick=GetTickCount64();RefreshPlan();Enable();Status(success?L"Compilation complete. Originals untouched.":L"Compilation stopped. See report for staging and logs.");theme::Message(mainWnd,lastCompileReport.c_str(),success?L"Video compiled":L"Compilation stopped",MB_OK|(success?MB_ICONINFORMATION:MB_ICONWARNING));
 }
 
 static void BeginFinalize(){
@@ -1414,12 +1545,12 @@ static void BeginFinalize(){
  try{
   RenderSpec s;s.dest=fs::canonical(output).wstring();s.ffmpeg=(fs::path(ffDir)/L"ffmpeg.exe").wstring();s.ffprobe=(fs::path(ffDir)/L"ffprobe.exe").wstring();s.gpu=SendMessageW(encoderBox,CB_GETCURSEL,0,0)!=1;int n=int(SendMessageW(workersBox,CB_GETCURSEL,0,0));s.workers=n==0?1:n==2?4:2;s.quality=QualityChoice();s.customRate=CustomRate();if(s.quality==CUSTOM_QUALITY&&!s.customRate)throw std::runtime_error("Enter a custom bitrate from 0.1 to 100 Mbps");
   if(!fs::is_directory(s.dest))throw std::runtime_error("Choose an existing output folder");
-  for(size_t i=0;i<paths.size();++i){if(!EqualFinger(fingerprints[i],Finger(paths[i])))throw std::runtime_error("Source changed since selection. Reload the batch before rendering.");if(fs::equivalent(fs::path(paths[i]).parent_path(),s.dest))throw std::runtime_error("Choose a different output folder from the source folder");s.sources.push_back({paths[i],fingerprints[i]});if(plans[i].state==EditPlan::State::Excluded)++s.excluded;auto jobs=MakeJobs(paths[i],plans[i],fingerprints[i]);for(auto& j:jobs){if(fs::exists(fs::path(s.dest)/j.name)||std::any_of(s.jobs.begin(),s.jobs.end(),[&](auto& prior){return SamePath(prior.name,j.name);})){MessageBoxW(mainWnd,(L"Output name already exists or is duplicated in the batch:\n"+j.name+L"\nChoose a different destination or batch. Nothing was written.").c_str(),L"Output conflict",MB_OK|MB_ICONWARNING);return;}s.jobs.push_back(std::move(j));}}
+  for(size_t i=0;i<paths.size();++i){if(!EqualFinger(fingerprints[i],Finger(paths[i])))throw std::runtime_error("Source changed since selection. Reload the batch before rendering.");if(fs::equivalent(fs::path(paths[i]).parent_path(),s.dest))throw std::runtime_error("Choose a different output folder from the source folder");s.sources.push_back({paths[i],fingerprints[i]});if(plans[i].state==EditPlan::State::Excluded)++s.excluded;auto jobs=MakeJobs(paths[i],plans[i],fingerprints[i]);for(auto& j:jobs){if(fs::exists(fs::path(s.dest)/j.name)||std::any_of(s.jobs.begin(),s.jobs.end(),[&](auto& prior){return SamePath(prior.name,j.name);})){theme::Message(mainWnd,(L"Output name already exists or is duplicated in the batch:\n"+j.name+L"\nChoose a different destination or batch. Nothing was written.").c_str(),L"Output conflict",MB_OK|MB_ICONWARNING);return;}s.jobs.push_back(std::move(j));}}
   size_t copies=std::count_if(s.jobs.begin(),s.jobs.end(),[](auto& j){return j.copy;});auto confirm=L"Finalize "+std::to_wstring(paths.size())+L" reviewed recordings?\n\nOutput videos: "+std::to_wstring(s.jobs.size())+L"\nUnchanged copies: "+std::to_wstring(copies)+L"\nPrecise encodes: "+std::to_wstring(s.jobs.size()-copies)+L"\nExcluded: "+std::to_wstring(s.excluded)+L"\nEncoding bitrate: "+QualityName(s.quality,s.customRate)+L"\n\nDestination: "+s.dest+L"\n\nOriginals are not modified. Existing outputs are never overwritten.";
-  if(MessageBoxW(mainWnd,confirm.c_str(),L"Finalize batch",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES)return;
+  if(theme::Message(mainWnd,confirm.c_str(),L"Finalize batch",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES)return;
   if(vlc.player&&haveClip){ResetScrub();if(GetCapture()==timeline)ReleaseCapture();vlc.libvlc_media_player_set_pause(vlc.player,1);ApplyMute();}
   RecoveryTick(true);stopRender=false;renderFailed=false;renderDone=false;publishing=false;stagedCount=publishedCount=copiedCount=gpuCount=cpuCount=fallbackCount=0;{std::lock_guard<std::mutex> lock(renderMutex);renderDetail=L"Preparing finalization...";renderResult.clear();}renderTotal=s.jobs.size();renderStarted=GetTickCount64();rendering=true;SendMessageW(renderBar,PBM_SETRANGE32,0,1000);SendMessageW(renderBar,PBM_SETPOS,0,0);Enable();Status(L"Preparing finalization...");renderThread=std::thread(RenderBatch,std::move(s));
- }catch(const std::exception& e){rendering=false;Enable();std::string t=e.what();MessageBoxW(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Finalization could not start",MB_OK|MB_ICONWARNING);}
+ }catch(const std::exception& e){rendering=false;Enable();std::string t=e.what();theme::Message(mainWnd,std::wstring(t.begin(),t.end()).c_str(),L"Finalization could not start",MB_OK|MB_ICONWARNING);}
 }
 static void CancelFinalize(){if(rendering&&!publishing.load()){stopRender=true;EnableWindow(cancelBtn,FALSE);Status(compiling?L"Canceling compilation; waiting for active operations to stop...":L"Canceling finalization; waiting for active operations to stop...");}}
 static void RenderTick(){
@@ -1429,16 +1560,37 @@ static void RenderTick(){
  auto status=(publish?L"Publishing "+std::to_wstring(pub):L"Preparing "+std::to_wstring(done))+L" / "+std::to_wstring(renderTotal)+L" | Elapsed "+Time(elapsed)+L" | ";
  if(!publish&&done>0&&done<renderTotal&&!Stopping())status+=L"Stage ETA "+Time(Ms(double(elapsed)*(renderTotal-done)/done))+L" | ";
  Status(status+detail);EnableWindow(cancelBtn,!publish&&!Stopping());
- if(!renderDone.load())return;if(renderThread.joinable())renderThread.join();{std::lock_guard<std::mutex> lock(renderMutex);result=renderResult;}rendering=false;finalized=!renderFailed.load();SendMessageW(renderBar,PBM_SETPOS,finalized?1000:0,0);result+=L"\nElapsed: "+Time(elapsed);lastRenderReport=result;lastRenderMs=elapsed;lastOutputKnown=false;lastOutputBytes=0;if(finalized){RecordSuccessfulBatch();result=lastRenderReport;}reviewTick=GetTickCount64();MarkSessionDirty();RecoveryTick(true);RefreshPlan();Enable();Status(finalized?L"Finalization complete. Originals untouched.":L"Finalization stopped. See report for cleanup and log details.");MessageBoxW(mainWnd,result.c_str(),finalized?L"Batch finalized":L"Finalization stopped",MB_OK|(finalized?MB_ICONINFORMATION:MB_ICONWARNING));
+ if(!renderDone.load())return;if(renderThread.joinable())renderThread.join();{std::lock_guard<std::mutex> lock(renderMutex);result=renderResult;}rendering=false;finalized=!renderFailed.load();SendMessageW(renderBar,PBM_SETPOS,finalized?1000:0,0);result+=L"\nElapsed: "+Time(elapsed);lastRenderReport=result;lastRenderMs=elapsed;lastOutputKnown=false;lastOutputBytes=0;if(finalized){RecordSuccessfulBatch();result=lastRenderReport;}reviewTick=GetTickCount64();MarkSessionDirty();RecoveryTick(true);RefreshPlan();Enable();Status(finalized?L"Finalization complete. Originals untouched.":L"Finalization stopped. See report for cleanup and log details.");theme::Message(mainWnd,result.c_str(),finalized?L"Batch finalized":L"Finalization stopped",MB_OK|(finalized?MB_ICONINFORMATION:MB_ICONWARNING));
 }
 
-static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case WM_CREATE:{mainWnd=h;font=reinterpret_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));filesBtn=Make(L"BUTTON",L"Select files...",BS_PUSHBUTTON|WS_TABSTOP,ID_FILES);outBtn=Make(L"BUTTON",L"Output folder...",BS_PUSHBUTTON|WS_TABSTOP,ID_OUT);vlcBtn=Make(L"BUTTON",L"VLC folder...",BS_PUSHBUTTON|WS_TABSTOP,ID_VLC);vlcStatus=Make(L"STATIC",L"VLC not initialized",SS_OWNERDRAW|SS_NOTIFY,ID_VLC_STATUS);sourceLabel=Make(L"STATIC",L"No recordings selected",SS_LEFTNOWORDWRAP);outLabel=Make(L"STATIC",L"No output folder selected",SS_PATHELLIPSIS);clipLabel=Make(L"STATIC",L"Select MP4 recordings",SS_PATHELLIPSIS);queueLabel=Make(L"STATIC",L"Batch queue (chronological)",SS_LEFT);queueAddBtn=Make(L"BUTTON",L"+",BS_PUSHBUTTON,ID_QUEUE_ADD);queueRemoveBtn=Make(L"BUTTON",L"-",BS_PUSHBUTTON,ID_QUEUE_REMOVE);video=Make(L"STATIC",L"",SS_BLACKRECT|WS_CLIPCHILDREN|WS_CLIPSIBLINGS);queue=Make(L"LISTBOX",L"",LBS_NOTIFY|LBS_NOINTEGRALHEIGHT|LBS_OWNERDRAWFIXED|LBS_HASSTRINGS|WS_VSCROLL|WS_TABSTOP,ID_QUEUE,WS_EX_CLIENTEDGE);timeline=Make(L"TCOEditorTimeline",L"",0,ID_TIMELINE);clockLabel=Make(L"STATIC",L"0:00.000 / 0:00.000",SS_LEFT);prevBtn=Make(L"BUTTON",L"<< Previous",BS_PUSHBUTTON,ID_PREV);backBtn=Make(L"BUTTON",L"-1 sec",BS_PUSHBUTTON,ID_BACK);playBtn=Make(L"BUTTON",L"Play",BS_PUSHBUTTON,ID_PLAY);fwdBtn=Make(L"BUTTON",L"+1 sec",BS_PUSHBUTTON,ID_FORWARD);nextBtn=Make(L"BUTTON",L"Next >>",BS_PUSHBUTTON,ID_NEXT);muteBtn=Make(L"BUTTON",L"Mute (M)",BS_PUSHBUTTON,ID_MUTE);statusLabel=Make(L"STATIC",L"Initializing playback...",SS_LEFTNOWORDWRAP);
+static void ApplyEditorTheme(){
+ theme::Caption(mainWnd);
+ // Only visit direct controls. VLC owns the entire video subtree.
+ for(HWND c=GetWindow(mainWnd,GW_CHILD);c;c=GetWindow(c,GW_HWNDNEXT)){
+  if(c==video)continue;
+  theme::ApplyControl(c);
+  RedrawWindow(c,nullptr,nullptr,RDW_FRAME|RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);
+ }
+ if(tooltips){SendMessageW(tooltips,TTM_POP,0,0);theme::ApplyControl(tooltips);}
+ editorMenus::Refresh(mainWnd,fileMenu,recentMenu);
+ RedrawWindow(mainWnd,nullptr,nullptr,RDW_FRAME|RDW_INVALIDATE|RDW_ERASE|RDW_NOCHILDREN);
+}
+static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){
+ LRESULT value{};
+ if(editorMenus::Handle(h,m,w,l,value))return value;
+ if(!(m==WM_CTLCOLORSTATIC&&reinterpret_cast<HWND>(l)==video)&&theme::ParentMessage(h,m,w,l,value))return value;
+ switch(m){
+ case WM_SETTINGCHANGE:case WM_SYSCOLORCHANGE:if(GetMenu(h))ApplyEditorTheme();break;
+ case WM_CREATE:{mainWnd=h;theme::requestedDark=ReadPref(L"DarkMode")==L"1";font=reinterpret_cast<HFONT>(GetStockObject(DEFAULT_GUI_FONT));filesBtn=Make(L"BUTTON",L"Select files...",BS_PUSHBUTTON|WS_TABSTOP,ID_FILES);outBtn=Make(L"BUTTON",L"Output folder...",BS_PUSHBUTTON|WS_TABSTOP,ID_OUT);vlcBtn=Make(L"BUTTON",L"VLC folder...",BS_PUSHBUTTON|WS_TABSTOP,ID_VLC);vlcStatus=Make(L"STATIC",L"VLC not initialized",SS_OWNERDRAW|SS_NOTIFY,ID_VLC_STATUS);sourceLabel=Make(L"STATIC",L"No recordings selected",SS_LEFTNOWORDWRAP);outLabel=Make(L"STATIC",L"No output folder selected",SS_PATHELLIPSIS);clipLabel=Make(L"STATIC",L"Select MP4 recordings",SS_PATHELLIPSIS);queueLabel=Make(L"STATIC",L"Batch queue (chronological)",SS_LEFT);queueAddBtn=Make(L"BUTTON",L"+",BS_PUSHBUTTON,ID_QUEUE_ADD);queueRemoveBtn=Make(L"BUTTON",L"-",BS_PUSHBUTTON,ID_QUEUE_REMOVE);video=Make(L"STATIC",L"",SS_BLACKRECT|WS_CLIPCHILDREN|WS_CLIPSIBLINGS);queue=Make(L"LISTBOX",L"",LBS_NOTIFY|LBS_EXTENDEDSEL|LBS_NOINTEGRALHEIGHT|LBS_OWNERDRAWFIXED|LBS_HASSTRINGS|WS_VSCROLL|WS_TABSTOP,ID_QUEUE,WS_EX_CLIENTEDGE);if(!queue||!SetWindowSubclass(queue,QueueProc,42,0))return -1;timeline=Make(L"TCOEditorTimeline",L"",0,ID_TIMELINE);clockLabel=Make(L"STATIC",L"0:00.000 / 0:00.000",SS_LEFT);prevBtn=Make(L"BUTTON",L"<< Previous",BS_PUSHBUTTON,ID_PREV);backBtn=Make(L"BUTTON",L"-1 sec",BS_PUSHBUTTON,ID_BACK);playBtn=Make(L"BUTTON",L"Play",BS_PUSHBUTTON,ID_PLAY);fwdBtn=Make(L"BUTTON",L"+1 sec",BS_PUSHBUTTON,ID_FORWARD);nextBtn=Make(L"BUTTON",L"Next >>",BS_PUSHBUTTON,ID_NEXT);muteBtn=Make(L"BUTTON",L"Mute (M)",BS_PUSHBUTTON,ID_MUTE);statusLabel=Make(L"STATIC",L"Initializing playback...",SS_LEFTNOWORDWRAP);
  arriveBtn=Make(L"BUTTON",L"Arrival (A)",BS_PUSHBUTTON,ID_ARRIVE);departBtn=Make(L"BUTTON",L"Departure (D)",BS_PUSHBUTTON,ID_DEPART);gapStartBtn=Make(L"BUTTON",L"Gap start (I)",BS_PUSHBUTTON,ID_GAPSTART);gapEndBtn=Make(L"BUTTON",L"Gap end (O)",BS_PUSHBUTTON,ID_GAPEND);newGapBtn=Make(L"BUTTON",L"New gap (G)",BS_PUSHBUTTON,ID_NEWGAP);resetBtn=Make(L"BUTTON",L"Reset changes",BS_PUSHBUTTON,ID_RESET);
  bufferLabel=Make(L"STATIC",L"Buffer:",SS_LEFT);bufferBox=Make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,ID_BUFFER);for(int i=0;i<=5;++i){auto t=std::to_wstring(i)+L" s";SendMessageW(bufferBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(t.c_str()));}defaultGapBuffer=ParseGapBufferPreference(ReadPref(L"GapBufferSeconds"));SendMessageW(bufferBox,CB_SETCURSEL,int(defaultGapBuffer/1000),0);
  gapLabel=Make(L"STATIC",L"Edit gap:",SS_LEFT);gapBox=Make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,ID_GAPSELECT);planLabel=Make(L"STATIC",L"No editing plan",SS_LEFTNOWORDWRAP);
  acceptBtn=Make(L"BUTTON",L"Accept & next (Enter)",BS_OWNERDRAW,ID_ACCEPT);excludeBtn=Make(L"BUTTON",L"Exclude & next (X)",BS_OWNERDRAW,ID_EXCLUDE);undoBtn=Make(L"BUTTON",L"Undo approval",BS_PUSHBUTTON,ID_UNDO);removeGapBtn=Make(L"BUTTON",L"Remove gap",BS_PUSHBUTTON,ID_REMOVEGAP);ffBtn=Make(L"BUTTON",L"FFmpeg folder...",BS_PUSHBUTTON,ID_FFMPEG);ffStatus=Make(L"STATIC",L"FFmpeg not found",SS_OWNERDRAW|SS_NOTIFY,ID_FF_STATUS);finalizeBtn=Make(L"BUTTON",L"Finalize batch",BS_PUSHBUTTON,ID_FINALIZE);compileBtn=Make(L"BUTTON",L"Compile video...",BS_PUSHBUTTON,ID_COMPILE);cancelBtn=Make(L"BUTTON",L"Cancel render",BS_PUSHBUTTON,ID_CANCEL);encoderBox=Make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,ID_ENCODER);for(auto t:{L"NVENC + CPU fallback",L"CPU only"})SendMessageW(encoderBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(t));SendMessageW(encoderBox,CB_SETCURSEL,0,0);workersBox=Make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,ID_WORKERS);for(auto t:{L"1 worker",L"2 workers",L"4 workers"})SendMessageW(workersBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(t));SendMessageW(workersBox,CB_SETCURSEL,1,0);qualityBox=Make(L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,ID_QUALITY);for(auto t:{L"Match source bitrate",L"Compact - 4 Mbps",L"Standard - 6 Mbps",L"High - 8 Mbps",L"Very high - 10 Mbps",L"Maximum - 12 Mbps",L"Custom bitrate"})SendMessageW(qualityBox,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(t));int qi=0;try{qi=std::stoi(ReadPref(L"Quality"));}catch(...){}SendMessageW(qualityBox,CB_SETCURSEL,qi>=0&&qi<=CUSTOM_QUALITY?qi:0,0);auto savedCustom=ReadPref(L"CustomMbps");if(!ParseCustomMbps(savedCustom))savedCustom=L"6";customBox=Make(L"EDIT",L"",ES_AUTOHSCROLL|WS_TABSTOP,ID_CUSTOMRATE,WS_EX_CLIENTEDGE);SendMessageW(customBox,EM_SETLIMITTEXT,7,0);Text(customBox,savedCustom);customLabel=Make(L"STATIC",L"Mbps",SS_LEFT);renderBar=Make(PROGRESS_CLASSW,L"",PBS_SMOOTH);ffDir=DiscoverFFmpeg(ReadPref(L"FFmpegDir"));RefreshFF();sourceDir=ReadPref(L"SourceDir");if(sourceDir.empty())sourceDir=KnownFolder(FOLDERID_Videos);output=ReadPref(L"OutputDir");vlcDir=ReadPref(L"VlcDir");if(!output.empty())Text(outLabel,output);sessionNewBtn=Make(L"BUTTON",L"New session",BS_PUSHBUTTON,ID_SESSION_NEW);sessionOpenBtn=Make(L"BUTTON",L"Open session...",BS_PUSHBUTTON,ID_SESSION_OPEN);sessionSaveBtn=Make(L"BUTTON",L"Save session...",BS_PUSHBUTTON,ID_SESSION_SAVE);statsBtn=Make(L"BUTTON",L"Batch statistics...",BS_PUSHBUTTON,ID_STATS);openOutputBtn=Make(L"BUTTON",L"Open output",BS_PUSHBUTTON,ID_OPENOUTPUT);frameBackBtn=Make(L"BUTTON",L"< Frame",BS_PUSHBUTTON,ID_FRAMEBACK);frameForwardBtn=Make(L"BUTTON",L"Frame >",BS_PUSHBUTTON,ID_FRAMEFORWARD);statsLabel=Make(L"STATIC",L"",SS_LEFTNOWORDWRAP);
- HMENU menu=CreateMenu();fileMenu=CreatePopupMenu();AppendMenuW(fileMenu,MF_STRING,ID_SESSION_NEW,L"&New session\tCtrl+N");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_OPEN,L"&Open session...\tCtrl+O");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_SAVE,L"&Save session\tCtrl+S");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_SAVEAS,L"Save session &as...\tCtrl+Shift+S");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_REPORT,L"Last finalization report...");recentMenu=CreatePopupMenu();AppendMenuW(fileMenu,MF_POPUP,reinterpret_cast<UINT_PTR>(recentMenu),L"Recent sessions");AppendMenuW(fileMenu,MF_SEPARATOR,0,nullptr);AppendMenuW(fileMenu,MF_STRING,ID_SESSION_EXIT,L"E&xit");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(fileMenu),L"&File");HMENU reports=CreatePopupMenu();AppendMenuW(reports,MF_STRING,ID_STATS,L"Batch statistics...");AppendMenuW(reports,MF_STRING,ID_CSV,L"Export batch CSV...");AppendMenuW(reports,MF_STRING,ID_HISTORY,L"Open editing history folder...");AppendMenuW(reports,MF_STRING,ID_COMPILE_REPORT,L"Last compilation report...");AppendMenuW(reports,MF_STRING,ID_COMPILE_LOGS,L"Open compilation logs folder...");AppendMenuW(reports,MF_STRING,ID_COMPILE_HISTORY,L"Compilation history...");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(reports),L"&Reports");HMENU help=CreatePopupMenu();AppendMenuW(help,MF_STRING,ID_KEYS,L"Keyboard shortcuts...");AppendMenuW(help,MF_STRING,ID_ABOUT,L"About TrailCam Editor...");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(help),L"&Help");SetMenu(h,menu);LoadRecent();
- InitTips();RefreshPlan();Enable();SetTimer(h,1,25,nullptr);PostMessageW(h,WM_APP+1,0,0);return 0;}
+ HMENU menu=CreateMenu();fileMenu=CreatePopupMenu();AppendMenuW(fileMenu,MF_STRING,ID_SESSION_NEW,L"&New session\tCtrl+N");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_OPEN,L"&Open session...\tCtrl+O");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_SAVE,L"&Save session\tCtrl+S");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_SAVEAS,L"Save session &as...\tCtrl+Shift+S");AppendMenuW(fileMenu,MF_STRING,ID_SESSION_REPORT,L"Last finalization report...");recentMenu=CreatePopupMenu();AppendMenuW(fileMenu,MF_POPUP,reinterpret_cast<UINT_PTR>(recentMenu),L"Recent sessions");AppendMenuW(fileMenu,MF_SEPARATOR,0,nullptr);AppendMenuW(fileMenu,MF_STRING,ID_SESSION_EXIT,L"E&xit");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(fileMenu),L"&File");HMENU edit=CreatePopupMenu();
+ AppendMenuW(edit,MF_STRING,editorMenus::Toggle,L"&Dark Mode");
+ AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(edit),L"&Edit");
+ HMENU reports=CreatePopupMenu();AppendMenuW(reports,MF_STRING,ID_STATS,L"Batch statistics...");AppendMenuW(reports,MF_STRING,ID_CSV,L"Export batch CSV...");AppendMenuW(reports,MF_STRING,ID_HISTORY,L"Open editing history folder...");AppendMenuW(reports,MF_STRING,ID_COMPILE_REPORT,L"Last compilation report...");AppendMenuW(reports,MF_STRING,ID_COMPILE_LOGS,L"Open compilation logs folder...");AppendMenuW(reports,MF_STRING,ID_COMPILE_HISTORY,L"Compilation history...");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(reports),L"&Reports");HMENU help=CreatePopupMenu();AppendMenuW(help,MF_STRING,ID_KEYS,L"Keyboard shortcuts...");AppendMenuW(help,MF_STRING,ID_ABOUT,L"About TrailCam Editor...");AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(help),L"&Help");SetMenu(h,menu);LoadRecent();
+ InitTips();RefreshPlan();Enable();ApplyEditorTheme();SetTimer(h,1,25,nullptr);PostMessageW(h,WM_APP+1,0,0);return 0;}
  case WM_APP+1:InitVlc(false);InitRecovery();if(!startupProject.empty()&&paths.empty())OpenSession(startupProject);else if(!startupProject.empty())Status(L"Recovered session takes precedence over startup project; open the requested project manually.");return 0;
  case WM_MEASUREITEM:{auto d=reinterpret_cast<MEASUREITEMSTRUCT*>(l);if(d&&d->CtlID==ID_QUEUE){d->itemHeight=19;return TRUE;}break;}
  case WM_DRAWITEM:{auto d=reinterpret_cast<const DRAWITEMSTRUCT*>(l);if(d&&(d->CtlID==ID_VLC_STATUS||d->CtlID==ID_FF_STATUS)){DrawVlcStatus(*d);return TRUE;}if(d&&d->CtlID==ID_QUEUE){DrawQueue(*d);return TRUE;}if(d&&(d->CtlID==ID_ACCEPT||d->CtlID==ID_EXCLUDE)){DrawReviewButton(*d);return TRUE;}break;}
@@ -1446,6 +1598,15 @@ static LRESULT CALLBACK Proc(HWND h,UINT m,WPARAM w,LPARAM l){switch(m){case WM_
  case WM_EXITSIZEMOVE:RefreshLayoutPaint(true);return 0;
  case WM_GETMINMAXINFO:{auto p=reinterpret_cast<MINMAXINFO*>(l);p->ptMinTrackSize={1060,740};return 0;}
  case WM_TIMER:UpdateReviewTime();if(rendering)RenderTick();else {SampleTick();Tick();RecoveryTick();}return 0;
- case WM_COMMAND:if(rendering){if(LOWORD(w)==ID_CANCEL)CancelFinalize();return 0;}if(LOWORD(w)>=ID_RECENT_FIRST&&LOWORD(w)<ID_RECENT_FIRST+recentPaths.size()){auto selected=recentPaths[LOWORD(w)-ID_RECENT_FIRST];OpenSession(selected);return 0;}switch(LOWORD(w)){case ID_OPENOUTPUT:OpenOutputFolder();break;case ID_KEYS:ShowKeys();break;case ID_FRAMEBACK:StepFrame(-1);break;case ID_FRAMEFORWARD:StepFrame(1);break;case ID_STATS:ShowStats();break;case ID_CSV:ExportCsv();break;case ID_HISTORY:OpenHistoryFolder();break;case ID_ABOUT:ShowAbout();break;case ID_SESSION_NEW:NewSession();break;case ID_SESSION_OPEN:OpenSession();break;case ID_SESSION_SAVE:SaveSession(false);break;case ID_SESSION_SAVEAS:SaveSession(true);break;case ID_SESSION_REPORT:if(!lastRenderReport.empty())MessageBoxW(h,lastRenderReport.c_str(),L"Last finalization report (historical)",MB_OK|MB_ICONINFORMATION);break;case ID_SESSION_EXIT:SendMessageW(h,WM_CLOSE,0,0);break;case ID_FFMPEG:ChooseFFmpeg();break;case ID_COMPILE:BeginCompile();break;case ID_COMPILE_REPORT:if(lastCompileReport.empty())MessageBoxW(h,L"No compilation attempted in this application run. Previous logs are available in Reports.",L"Compilation report",MB_OK|MB_ICONINFORMATION);else MessageBoxW(h,lastCompileReport.c_str(),L"Last compilation report (historical)",MB_OK|MB_ICONINFORMATION);break;case ID_COMPILE_LOGS:OpenCompileLogs();break;case ID_COMPILE_HISTORY:ShowSessionCompileHistory();break;case ID_FINALIZE:BeginFinalize();break;case ID_QUALITY:if(HIWORD(w)==CBN_SELCHANGE){SavePref(L"Quality",std::to_wstring(QualityChoice()));finalized=false;MarkSessionDirty();RefreshSampleLabel();Enable();}else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_CUSTOMRATE:if(HIWORD(w)==EN_CHANGE&&customBox&&!loadingSession){if(QualityChoice()==CUSTOM_QUALITY)finalized=false;MarkSessionDirty();if(CustomRate()>0){wchar_t b[32]{};GetWindowTextW(customBox,b,int(std::size(b)));SavePref(L"CustomMbps",b);}RefreshSampleLabel();if(finalizeBtn)EnableWindow(finalizeBtn,ReadyToFinalize());}break;case ID_ENCODER:case ID_WORKERS:if(HIWORD(w)==CBN_SELCHANGE){finalized=false;MarkSessionDirty();Enable();}else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_QUEUE_ADD:AddQueueFiles();break;case ID_QUEUE_REMOVE:RemoveQueueFile();break;case ID_FILES:SelectFiles();break;case ID_OUT:{auto v=Pick(true,output.empty()?KnownFolder(FOLDERID_Videos):output,L"Choose output folder");if(!v.empty()){if(!SamePath(output,v.front())){finalized=false;MarkSessionDirty();}output=v.front();Text(outLabel,output);SavePref(L"OutputDir",output);Enable();}break;}case ID_VLC:ChooseVlcFolder();break;case ID_QUEUE:if(HIWORD(w)==LBN_SELCHANGE){int i=int(SendMessageW(queue,LB_GETCURSEL,0,0));if(i!=current)LoadClip(i);}break;case ID_PREV:LoadClip(current-1);break;case ID_NEXT:LoadClip(current+1);break;case ID_PLAY:TogglePlay();break;case ID_BACK:Seek(position-1000,true);break;case ID_FORWARD:Seek(position+1000,true);break;case ID_ARRIVE:case ID_DEPART:case ID_GAPSTART:case ID_GAPEND:case ID_NEWGAP:case ID_REMOVEGAP:case ID_RESET:case ID_ACCEPT:case ID_EXCLUDE:case ID_UNDO:EditCommand(LOWORD(w));break;case ID_BUFFER:case ID_GAPSELECT:if(HIWORD(w)==CBN_SELCHANGE)EditCommand(LOWORD(w));else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_MUTE:if(IsWindowEnabled(muteBtn)){muted=!muted;MarkSessionDirty();ApplyMute();Text(muteBtn,muted?L"Unmute (M)":L"Mute (M)");}break;}return 0;
- case WM_CLOSE:if(rendering){if(!publishing.load()&&MessageBoxW(h,L"Cancel the active render? Close again when it stops.",compiling?L"Compilation in progress":L"Finalization in progress",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES)CancelFinalize();return 0;}if(!ConfirmDiscard())return 0;SaveWindowPlacement();ClearRecovery();if(recoveryLock){CloseHandle(recoveryLock);recoveryLock=nullptr;}StopSample();KillTimer(h,1);if(tooltips){DestroyWindow(tooltips);tooltips=nullptr;}vlc.Close();DestroyWindow(h);return 0;case WM_DESTROY:StopSample();KillTimer(h,1);vlc.Close();PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
-int APIENTRY wWinMain(HINSTANCE h,HINSTANCE,LPWSTR,int show){inst=h;int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);if(argv){if(argc==2){try{startupProject=fs::absolute(argv[1]).wstring();}catch(...){startupProject=argv[1];}}LocalFree(argv);}SetProcessDPIAware();HRESULT hr=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED|COINIT_DISABLE_OLE1DDE);if(FAILED(hr))return 1;INITCOMMONCONTROLSEX ic{sizeof(ic),ICC_STANDARD_CLASSES|ICC_WIN95_CLASSES};InitCommonControlsEx(&ic);WNDCLASSW wc{};wc.hInstance=h;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=GetSysColorBrush(COLOR_WINDOW);wc.lpfnWndProc=TimelineProc;wc.lpszClassName=L"TCOEditorTimeline";RegisterClassW(&wc);wc.lpfnWndProc=Proc;wc.lpszClassName=L"TCOEditorMain";wc.hbrBackground=GetSysColorBrush(COLOR_BTNFACE);wc.hIcon=LoadIconW(h,MAKEINTRESOURCEW(107));if(!wc.hIcon)wc.hIcon=LoadIconW(nullptr,IDI_APPLICATION);RegisterClassW(&wc);HWND window=CreateWindowExW(0,wc.lpszClassName,L"TrailCam Editor 1.0.3.0 - Untitled session",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1300,850,nullptr,nullptr,h,nullptr);if(!window){CoUninitialize();return 1;}bool savedMax=RestoreWindowPlacement(window);ShowWindow(window,savedMax?SW_SHOWMAXIMIZED:show);UpdateWindow(window);MSG msg{};while(GetMessageW(&msg,nullptr,0,0)>0){RelayTipMessage(msg);if(!rendering&&msg.message==WM_KEYDOWN&&GetAncestor(msg.hwnd,GA_ROOT)==window&&!(msg.lParam&(1LL<<30))){bool ctrl=(GetKeyState(VK_CONTROL)&0x8000)!=0;bool handled=true;if(ctrl){int command=msg.wParam=='N'?ID_SESSION_NEW:msg.wParam=='O'?ID_SESSION_OPEN:msg.wParam=='S'?((GetKeyState(VK_SHIFT)&0x8000)?ID_SESSION_SAVEAS:ID_SESSION_SAVE):0;if(command){SendMessageW(window,WM_COMMAND,command,0);continue;}}if(msg.hwnd==bufferBox||msg.hwnd==gapBox||msg.hwnd==encoderBox||msg.hwnd==workersBox||msg.hwnd==qualityBox||msg.hwnd==customBox){TranslateMessage(&msg);DispatchMessageW(&msg);continue;}switch(msg.wParam){case VK_RETURN:if(!ctrl)EditCommand(ID_ACCEPT);else handled=false;break;case 'A':if(!ctrl)EditCommand(ID_ARRIVE);else handled=false;break;case 'D':if(!ctrl)EditCommand(ID_DEPART);else handled=false;break;case 'I':if(!ctrl)EditCommand(ID_GAPSTART);else handled=false;break;case 'O':if(!ctrl)EditCommand(ID_GAPEND);else handled=false;break;case 'G':if(!ctrl)EditCommand(ID_NEWGAP);else handled=false;break;case 'R':if(!ctrl)EditCommand(ID_RESET);else handled=false;break;case 'X':if(!ctrl)EditCommand(ID_EXCLUDE);else handled=false;break;case 'Z':if(ctrl)EditCommand(ID_UNDO);else handled=false;break;case 'M':if(!ctrl)SendMessageW(window,WM_COMMAND,MAKEWPARAM(ID_MUTE,BN_CLICKED),reinterpret_cast<LPARAM>(muteBtn));else handled=false;break;case VK_OEM_COMMA:if(!ctrl)StepFrame(-1);else handled=false;break;case VK_OEM_PERIOD:if(!ctrl)StepFrame(1);else handled=false;break;case VK_SPACE:TogglePlay();break;case VK_LEFT:if(ctrl)LoadClip(current-1);else Seek(position-1000,true);break;case VK_RIGHT:if(ctrl)LoadClip(current+1);else Seek(position+1000,true);break;default:handled=false;}if(handled)continue;}TranslateMessage(&msg);DispatchMessageW(&msg);}CoUninitialize();return int(msg.wParam);}
+ case WM_COMMAND:
+ if(!l&&LOWORD(w)==editorMenus::Toggle){
+  theme::requestedDark=!theme::requestedDark;
+  SavePref(L"DarkMode",theme::requestedDark?L"1":L"0");
+  ApplyEditorTheme();return 0;
+ }
+ if(rendering){if(LOWORD(w)==ID_CANCEL)CancelFinalize();return 0;}if(LOWORD(w)>=ID_RECENT_FIRST&&LOWORD(w)<ID_RECENT_FIRST+recentPaths.size()){auto selected=recentPaths[LOWORD(w)-ID_RECENT_FIRST];OpenSession(selected);return 0;}switch(LOWORD(w)){case ID_OPENOUTPUT:OpenOutputFolder();break;case ID_KEYS:ShowKeys();break;case ID_FRAMEBACK:StepFrame(-1);break;case ID_FRAMEFORWARD:StepFrame(1);break;case ID_STATS:ShowStats();break;case ID_CSV:ExportCsv();break;case ID_HISTORY:OpenHistoryFolder();break;case ID_ABOUT:ShowAbout();break;case ID_SESSION_NEW:NewSession();break;case ID_SESSION_OPEN:OpenSession();break;case ID_SESSION_SAVE:SaveSession(false);break;case ID_SESSION_SAVEAS:SaveSession(true);break;case ID_SESSION_REPORT:if(!lastRenderReport.empty())theme::Message(h,lastRenderReport.c_str(),L"Last finalization report (historical)",MB_OK|MB_ICONINFORMATION);break;case ID_SESSION_EXIT:SendMessageW(h,WM_CLOSE,0,0);break;case ID_FFMPEG:ChooseFFmpeg();break;case ID_COMPILE:BeginCompile();break;case ID_COMPILE_REPORT:if(lastCompileReport.empty())theme::Message(h,L"No compilation attempted in this application run. Previous logs are available in Reports.",L"Compilation report",MB_OK|MB_ICONINFORMATION);else theme::Message(h,lastCompileReport.c_str(),L"Last compilation report (historical)",MB_OK|MB_ICONINFORMATION);break;case ID_COMPILE_LOGS:OpenCompileLogs();break;case ID_COMPILE_HISTORY:ShowSessionCompileHistory();break;case ID_FINALIZE:BeginFinalize();break;case ID_QUALITY:if(HIWORD(w)==CBN_SELCHANGE){SavePref(L"Quality",std::to_wstring(QualityChoice()));finalized=false;MarkSessionDirty();RefreshSampleLabel();Enable();}else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_CUSTOMRATE:if(HIWORD(w)==EN_CHANGE&&customBox&&!loadingSession){if(QualityChoice()==CUSTOM_QUALITY)finalized=false;MarkSessionDirty();if(CustomRate()>0){wchar_t b[32]{};GetWindowTextW(customBox,b,int(std::size(b)));SavePref(L"CustomMbps",b);}RefreshSampleLabel();if(finalizeBtn)EnableWindow(finalizeBtn,ReadyToFinalize());}break;case ID_ENCODER:case ID_WORKERS:if(HIWORD(w)==CBN_SELCHANGE){finalized=false;MarkSessionDirty();Enable();}else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_QUEUE_ADD:AddQueueFiles();break;case ID_QUEUE_REMOVE:RemoveQueueFile();break;case ID_FILES:SelectFiles();break;case ID_OUT:{auto v=Pick(true,output.empty()?KnownFolder(FOLDERID_Videos):output,L"Choose output folder");if(!v.empty()){if(!SamePath(output,v.front())){finalized=false;MarkSessionDirty();}output=v.front();Text(outLabel,output);SavePref(L"OutputDir",output);Enable();}break;}case ID_VLC:ChooseVlcFolder();break;case ID_QUEUE:
+ if(HIWORD(w)==LBN_SELCHANGE)
+  QueueSelectionChanged(!queueGesture&&GetCapture()!=queue&&!(GetKeyState(VK_CONTROL)&0x8000)&&!(GetKeyState(VK_SHIFT)&0x8000));
+ break;case ID_PREV:LoadClip(current-1);break;case ID_NEXT:LoadClip(current+1);break;case ID_PLAY:TogglePlay();break;case ID_BACK:Seek(position-1000,true);break;case ID_FORWARD:Seek(position+1000,true);break;case ID_ARRIVE:case ID_DEPART:case ID_GAPSTART:case ID_GAPEND:case ID_NEWGAP:case ID_REMOVEGAP:case ID_RESET:case ID_ACCEPT:case ID_EXCLUDE:case ID_UNDO:EditCommand(LOWORD(w));break;case ID_BUFFER:case ID_GAPSELECT:if(HIWORD(w)==CBN_SELCHANGE)EditCommand(LOWORD(w));else if(HIWORD(w)==CBN_CLOSEUP)SetFocus(mainWnd);break;case ID_MUTE:if(IsWindowEnabled(muteBtn)){muted=!muted;MarkSessionDirty();ApplyMute();Text(muteBtn,muted?L"Unmute (M)":L"Mute (M)");}break;}return 0;
+ case WM_CLOSE:if(rendering){if(!publishing.load()&&theme::Message(h,L"Cancel the active render? Close again when it stops.",compiling?L"Compilation in progress":L"Finalization in progress",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)==IDYES)CancelFinalize();return 0;}if(!ConfirmDiscard())return 0;SaveWindowPlacement();ClearRecovery();if(recoveryLock){CloseHandle(recoveryLock);recoveryLock=nullptr;}StopSample();KillTimer(h,1);if(tooltips){DestroyWindow(tooltips);tooltips=nullptr;}vlc.Close();DestroyWindow(h);return 0;case WM_DESTROY:StopSample();KillTimer(h,1);vlc.Close();PostQuitMessage(0);return 0;}return DefWindowProcW(h,m,w,l);}
+int APIENTRY wWinMain(HINSTANCE h,HINSTANCE,LPWSTR,int show){inst=h;int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);if(argv){if(argc==2){try{startupProject=fs::absolute(argv[1]).wstring();}catch(...){startupProject=argv[1];}}LocalFree(argv);}SetProcessDPIAware();HRESULT hr=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED|COINIT_DISABLE_OLE1DDE);if(FAILED(hr))return 1;INITCOMMONCONTROLSEX ic{sizeof(ic),ICC_STANDARD_CLASSES|ICC_WIN95_CLASSES};InitCommonControlsEx(&ic);WNDCLASSW wc{};wc.hInstance=h;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=GetSysColorBrush(COLOR_WINDOW);wc.lpfnWndProc=TimelineProc;wc.lpszClassName=L"TCOEditorTimeline";RegisterClassW(&wc);wc.lpfnWndProc=Proc;wc.lpszClassName=L"TCOEditorMain";wc.hbrBackground=GetSysColorBrush(COLOR_BTNFACE);wc.hIcon=LoadIconW(h,MAKEINTRESOURCEW(107));if(!wc.hIcon)wc.hIcon=LoadIconW(nullptr,IDI_APPLICATION);RegisterClassW(&wc);HWND window=CreateWindowExW(0,wc.lpszClassName,L"TrailCam Editor 1.0.4.0 - Untitled session",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,1300,850,nullptr,nullptr,h,nullptr);if(!window){CoUninitialize();return 1;}bool savedMax=RestoreWindowPlacement(window);ShowWindow(window,savedMax?SW_SHOWMAXIMIZED:show);UpdateWindow(window);MSG msg{};while(GetMessageW(&msg,nullptr,0,0)>0){RelayTipMessage(msg);if(!rendering&&msg.message==WM_KEYDOWN&&GetAncestor(msg.hwnd,GA_ROOT)==window&&!(msg.lParam&(1LL<<30))){bool ctrl=(GetKeyState(VK_CONTROL)&0x8000)!=0;bool handled=true;if(ctrl){int command=msg.wParam=='N'?ID_SESSION_NEW:msg.wParam=='O'?ID_SESSION_OPEN:msg.wParam=='S'?((GetKeyState(VK_SHIFT)&0x8000)?ID_SESSION_SAVEAS:ID_SESSION_SAVE):0;if(command){SendMessageW(window,WM_COMMAND,command,0);continue;}}if(msg.hwnd==bufferBox||msg.hwnd==gapBox||msg.hwnd==encoderBox||msg.hwnd==workersBox||msg.hwnd==qualityBox||msg.hwnd==customBox){TranslateMessage(&msg);DispatchMessageW(&msg);continue;}switch(msg.wParam){case VK_RETURN:if(!ctrl)EditCommand(ID_ACCEPT);else handled=false;break;case 'A':if(!ctrl)EditCommand(ID_ARRIVE);else handled=false;break;case 'D':if(!ctrl)EditCommand(ID_DEPART);else handled=false;break;case 'I':if(!ctrl)EditCommand(ID_GAPSTART);else handled=false;break;case 'O':if(!ctrl)EditCommand(ID_GAPEND);else handled=false;break;case 'G':if(!ctrl)EditCommand(ID_NEWGAP);else handled=false;break;case 'R':if(!ctrl)EditCommand(ID_RESET);else handled=false;break;case 'X':if(!ctrl)EditCommand(ID_EXCLUDE);else handled=false;break;case 'Z':if(ctrl)EditCommand(ID_UNDO);else handled=false;break;case 'M':if(!ctrl)SendMessageW(window,WM_COMMAND,MAKEWPARAM(ID_MUTE,BN_CLICKED),reinterpret_cast<LPARAM>(muteBtn));else handled=false;break;case VK_OEM_COMMA:if(!ctrl)StepFrame(-1);else handled=false;break;case VK_OEM_PERIOD:if(!ctrl)StepFrame(1);else handled=false;break;case VK_SPACE:TogglePlay();break;case VK_LEFT:if(ctrl)LoadClip(current-1);else Seek(position-1000,true);break;case VK_RIGHT:if(ctrl)LoadClip(current+1);else Seek(position+1000,true);break;default:handled=false;}if(handled)continue;}TranslateMessage(&msg);DispatchMessageW(&msg);}CoUninitialize();return int(msg.wParam);}

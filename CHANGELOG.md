@@ -2,6 +2,16 @@
 
 [Home](README.md)
 
+## 1.0.4 — Dark Mode and multi-select for TrailCam Editor
+
+TrailCam Suite 1.0.4 includes TrailCam Editor 1.0.4.0 and the unchanged TrailCam Organizer 1.0.0.0.
+
+- Select several recordings in the batch queue by dragging, Ctrl+clicking individual rows or Shift+clicking a range. With the queue focused, Ctrl+A selects all. Choose **−** to remove the selection from the session with one confirmation. Original files and output videos stay on disk.
+- Switch between Light and Dark with **Edit > Dark Mode**. Light is the default. The editor remembers your choice across restarts.
+- Review footage with a charcoal interface, color-coded queue entries and the familiar green and red timeline. The theme does not affect video colors.
+- Use the same theme in compilation options, progress indicators, compilation history, statistics, reports and confirmation dialogs.
+- Continue using existing sessions, activity buffer preferences, recovery files and compilation history. No conversion or additional runtime dependency is required.
+
 ## 1.0.3 — Persistent activity buffer and global compilation history
 
 Suite installer version: `1.0.3` (file/product version `1.0.3.0`). TrailCam Editor: `1.0.3.0`. TrailCam Organizer remains `1.0.0.0`.

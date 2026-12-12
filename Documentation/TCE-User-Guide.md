@@ -4,6 +4,18 @@
 
 TCE is a manual, non-destructive editor for reviewing trail camera footage. Edit plans and session files reference originals; TCE never intentionally writes edited video data into the original files. Keep the originals available and backed up.
 
+[Watch the TrailCam Editor demonstration (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+
+## Dark Mode
+
+Choose **Edit > Dark Mode** to switch immediately. Select it again to return to Light Mode. The editor remembers the setting for your Windows account. Opening a different session leaves the theme unchanged.
+
+The queue uses green for full approvals, amber for edited approvals, red for exclusions and neutral text for pending recordings. The selected row keeps a colored stripe. Green timeline sections are retained and red sections are omitted. Changing themes leaves the preview colors, edit points and exported video unchanged.
+
+Windows high contrast takes priority. File and folder pickers may follow Windows appearance settings.
+
+![TrailCam Editor in Dark Mode showing a deer at a birdbath and the reviewed queue](Screenshots/TCE-12-DarkMain-1.0.4.png)
+
 ## 1. Configure dependencies and load recordings
 
 A green check beside **VLC folder...** means VLC initialized. A green check beside **FFmpeg folder...** means both executables were found; runtime capabilities are checked later. If either is missing, browse to its installation folder. See [Dependencies](../DEPENDENCIES.md).
@@ -12,7 +24,29 @@ Click **Select files...** and choose MP4 recordings (Shift-click for a range, Ct
 
 ![Editor main window with video and queue](Screenshots/TCE-01-Main.png)
 
-Use the queue's **+** to add recordings without losing existing plans; **−** removes the selected recording from the session, not from disk. Duplicate file paths are skipped on addition. Review each recording using playback and the timeline.
+Use **+** to add recordings while keeping existing editing plans. Duplicate paths are skipped.
+
+### Select and remove recordings
+
+| Gesture in the batch queue | Result |
+| --- | --- |
+| Click a row | Load that recording for editing |
+| Drag across rows | Select a continuous range |
+| Ctrl+click | Add or remove an individual row from the selection |
+| Shift+click | Extend the selection from the anchor to the clicked row |
+| Ctrl+A | Select all recordings while the queue has focus |
+
+Click row 7, then hold **Ctrl** and click rows 1, 2 and 4. The heading shows **4 selected**. The `>` marker on row 7 identifies the active recording. Editing buttons and shortcuts affect only that recording.
+
+![Batch queue with rows 1, 2, 4 and 7 selected and row 7 active](Screenshots/TCE-17-MultiSelect-1.0.4.png)
+
+Press **−** to review the selection. The dialog counts the edited clip (row 2) and the full clip (row 7) as **Approved**. Row 4 is **Excluded** and row 1 is **Pending**.
+
+![Remove recordings dialog showing two approved, one excluded and one pending, with No focused](Screenshots/TCE-18-BulkRemove-1.0.4.png)
+
+**No** is the default and keeps the queue unchanged. **Yes** removes the selected recordings and their editing plans from the session. Originals and exported videos stay on disk. To keep a recording in the queue but omit it from output, use **Exclude** instead.
+
+If the active recording is removed, the editor opens the next remaining recording or the last remaining one. Removing every recording starts an empty untitled session and discards unsaved edits. Save a copy first if you want to preserve those edits. The previously saved session file remains on disk.
 
 Starting with TCE 1.0.1, FFprobe checks for recordings whose container duration extends more than 250 ms beyond available video. When metadata supports a safe correction, the timeline ends at the actual video endpoint; compatible approvals are preserved. Explicit editing markers beyond that endpoint require review. Automatic changes made during review are logged in `%LOCALAPPDATA%\TrailCamEditor\DurationAdjustments.log`. Save the session to retain corrections.
 
@@ -57,6 +91,15 @@ Version 1 and 2 session formats are supported; new saves use format 2.
 
 Unsaved changes are periodically snapshotted for recovery while a session is active. If TCE detects a recovery snapshot at startup, it can offer recovery or discard; recovery does not overwrite the named project. Save manually as well. Only one instance can own the recovery lock. Local successful-run history warns about previously reviewed sources without automatically skipping them.
 
+## Choosing an export method
+
+| What you want | Command | Filename requirement |
+| --- | --- | --- |
+| Trim a screen recording or export individual clips | **Finalize batch** | The MP4 can keep its original name. |
+| Combine approved segments into one chronological video with optional fades | **Compile video** | Each approved MP4 needs a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name. |
+
+For example, the demonstration above was trimmed in TrailCam Editor. To remove a recording overlay at either end, set **Buffer** to **0 s**, mark the first and last moments to keep with **A** and **D**, then press **Enter** to approve the clip. Choose a separate output folder and select **Finalize batch**. Restore your usual buffer afterward because the editor remembers it.
+
 ## 5. Finalize individual clips (optional)
 
 Choose an output folder separate from the sources. Select **NVENC + CPU fallback** or **CPU only**, worker count (1, 2 or 4) and match-source, fixed or custom bitrate. Click **Finalize batch** after reviewing all recordings.
@@ -67,7 +110,7 @@ Full approved recordings are copied unchanged. Trimmed or split segments are enc
 
 After approving or excluding each recording, choose **Compile video...**. Direct compilation reads original recordings according to the approved editing plans. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
 
-![TCE 1.0.2 compilation dialog with CUDA decoding, audio channels and NVENC presets](Screenshots/TCE-06-CompileOptions-1.0.2.png)
+![AV1 compilation settings with three workers and CUDA decoding](Screenshots/TCE-13-DarkCompile-1.0.4.png)
 
 | Option | Behavior |
 | --- | --- |
@@ -86,7 +129,7 @@ Compilation preferences are remembered, including CUDA decoding, audio channels 
 
 CUDA decoding can reduce CPU load. More workers do not necessarily improve performance; start with a modest count and benchmark on your system. On the development workstation (Intel Core i7-10700K and NVIDIA GeForce RTX 4070 SUPER), three CUDA workers gave the fastest tested short-session compilation, while one worker used less CPU in observed snapshots and was suitable for background processing. This is not a universal recommendation for all hardware.
 
-![Active compilation and progress](Screenshots/TCE-07-Compiling.png)
+![Active compilation with a blue progress bar](Screenshots/TCE-15-DarkCompiling-1.0.4.png)
 
 The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. Since TCE 1.0.1, compatible older plans can also be shortened automatically during compilation preflight; corrections are logged in `duration-warnings.txt` and applied to the live session after successful compilation.
 
@@ -106,7 +149,7 @@ Use the Reports menu to inspect compilation/finalization reports, export batch s
 
 Select **Reports > Compilation history...**. Choose **All sessions** to browse the catalog, even without a loaded session, or **Current session** to see only attempts for the loaded saved session. The global view displays one row per recorded session path, including the latest attempt, its status, the total number of attempts (including canceled and failed runs), and the last successful compilation. A canceled latest attempt does not hide an earlier success.
 
-![All sessions view showing latest status, total attempts and last successful compilation](Screenshots/TCE-11-AllSessions-1.0.3.png)
+![All sessions with attempt counts and the last successful compilation](Screenshots/TCE-14-DarkHistory-1.0.4.png)
 
 Double-click a session row or choose **View attempts...** to drill down. Select any attempt to inspect its output path, encoding settings, audio format, fades, runtime, frame count, decoding statistics, phase timings and recorded summary, as available. **Back to all sessions** returns to the group list without opening another editing session. Double-clicking an individual attempt opens its log folder. Click column headings to sort; the dialog remembers its window placement, per-view column widths and selected scope.
 
@@ -129,6 +172,7 @@ Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` 
 
 | Action | Shortcut |
 | --- | --- |
+| Select all rows with queue focus | Ctrl+A |
 | Play / pause | Space |
 | Mute | M |
 | Seek one second | Left / Right |
@@ -151,4 +195,4 @@ Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` 
 - **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 and later can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
 - **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
 
-![TCE 1.0.3 About dialog with runtime dependency versions and locations](Screenshots/TCE-09-About-1.0.3.png)
+![TrailCam Editor 1.0.4.0 version and detected media tools](Screenshots/TCE-16-DarkAbout-1.0.4.png)
