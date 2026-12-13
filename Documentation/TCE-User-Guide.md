@@ -6,6 +6,8 @@ TCE is a manual, non-destructive editor for reviewing trail camera footage. Edit
 
 [Watch the TrailCam Editor demonstration (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
 
+To keep this page open, Ctrl+click the demo or use the middle mouse button. On macOS, use Command+click.
+
 ## Dark Mode
 
 Choose **Edit > Dark Mode** to switch immediately. Select it again to return to Light Mode. The editor remembers the setting for your Windows account. Opening a different session leaves the theme unchanged.
@@ -14,24 +16,56 @@ The queue uses green for full approvals, amber for edited approvals, red for exc
 
 Windows high contrast takes priority. File and folder pickers may follow Windows appearance settings.
 
-![TrailCam Editor in Dark Mode showing a deer at a birdbath and the reviewed queue](Screenshots/TCE-12-DarkMain-1.0.4.png)
+![TrailCam Editor in Dark Mode showing a doe and spotted fawn at the birdbath, two retained segments and a manually arranged queue](Screenshots/TCE-24-DarkMain-1.0.5.png)
 
 ## 1. Configure dependencies and load recordings
 
 A green check beside **VLC folder...** means VLC initialized. A green check beside **FFmpeg folder...** means both executables were found; runtime capabilities are checked later. If either is missing, browse to its installation folder. See [Dependencies](../DEPENDENCIES.md).
 
-Click **Select files...** and choose MP4 recordings (Shift-click for a range, Ctrl-click for individual files). Files are sorted by filename, so organize them first with TCO for chronological playback. Choose a separate **Output folder...** for individual clip exports.
+Click **Select files...** and choose MP4 recordings. Use Shift+click for a range or Ctrl+click for individual files. Choose a separate **Output folder...** for individual clip exports.
 
-![Editor main window with video and queue](Screenshots/TCE-01-Main.png)
+### Sort the batch queue
 
-Use **+** to add recordings while keeping existing editing plans. Duplicate paths are skipped.
+Use the buttons above the queue. The highlighted button shows the active mode. A triangle points up for ascending order and down for descending order.
+
+| Button | When switching to this mode | Click again |
+| --- | --- | --- |
+| **A** | Filename, A to Z | Toggle between Z to A and A to Z |
+| **Calendar** | Oldest first | Toggle between newest first and oldest first |
+| **Manual** (circle with a slash) | Keep the current order and show drag grips | Stay in Manual mode |
+
+A new queue starts in **A to Z** order, so clicking **A** immediately switches to **Z to A**. For recordings named by TrailCam Organizer, **A to Z** follows the timestamp printed on the footage.
+
+The calendar uses the MP4 creation time and falls back to the file’s last modified time. Filenames break ties. Processing a file can make these dates differ from the camera timestamp. Click the active calendar again to reverse the queue without rescanning the files.
+
+![Calendar selected with a down arrow and the tooltip “Newest first. Click for oldest first.”](Screenshots/TCE-21-QueueSorting-1.0.5.png)
+
+Use **+** to add recordings. TCE skips duplicate paths and keeps existing edits. Added recordings follow the active sort direction or go to the end in Manual mode.
+
+### Move recordings manually
+
+1. Click the **circle with a slash** to switch to Manual mode.
+2. Select one or more rows. Drag across **filenames** to select a range, or use Ctrl+click to select separate rows.
+3. Drag a selected row by the **grip on its left edge** to move the group. Press **Esc** during the drag to cancel. For smaller moves, use the up and down buttons or press **Alt+Up** or **Alt+Down** with the queue focused.
+
+![Manual order with grips on the left and rows 4, 6 and 9 selected](Screenshots/TCE-22-ManualOrdering-1.0.5.png)
+
+The example shows rows 4, 6 and 9 selected. Dragging a selected grip moves the three recordings together in their existing relative order. The active recording, selection and review decisions follow the files when the queue changes. Use **Ctrl+Z** to undo a move or sort.
+
+### Read a long filename
+
+Hover over a filename to see its full name, extension and review status without changing the active recording. Here, row 4 stays selected while the tooltip shows the pending recording on row 10.
+
+![Row 10 tooltip wrapping the full MP4 filename above the Pending status](Screenshots/TCE-23-QueueTooltip-1.0.5.png)
+
+Hover over a grip for dragging instructions or the empty space below the last recording for selection help.
 
 ### Select and remove recordings
 
 | Gesture in the batch queue | Result |
 | --- | --- |
 | Click a row | Load that recording for editing |
-| Drag across rows | Select a continuous range |
+| Drag across filenames | Select a continuous range |
 | Ctrl+click | Add or remove an individual row from the selection |
 | Shift+click | Extend the selection from the anchor to the clicked row |
 | Ctrl+A | Select all recordings while the queue has focus |
@@ -44,7 +78,7 @@ Press **−** to review the selection. The dialog counts the edited clip (row 2)
 
 ![Remove recordings dialog showing two approved, one excluded and one pending, with No focused](Screenshots/TCE-18-BulkRemove-1.0.4.png)
 
-**No** is the default and keeps the queue unchanged. **Yes** removes the selected recordings and their editing plans from the session. Originals and exported videos stay on disk. To keep a recording in the queue but omit it from output, use **Exclude** instead.
+**No** is the default and keeps the queue unchanged. **Yes** removes the selected recordings and their editing plans from the session. **Undo cannot restore removed recordings.** Originals and exported videos stay on disk. To keep a recording in the queue but omit it from output, use **Exclude** instead.
 
 If the active recording is removed, the editor opens the next remaining recording or the last remaining one. Removing every recording starts an empty untitled session and discards unsaved edits. Save a copy first if you want to preserve those edits. The previously saved session file remains on disk.
 
@@ -65,9 +99,24 @@ Green timeline regions are retained; the darker regions are omitted. The colored
 
 ![Split recording with an internal omitted interval](Screenshots/TCE-03-Split.png)
 
+### Undo and redo
+
+Press **Ctrl+Z** to undo the last action, even if you have moved to another recording. Press **Ctrl+Y** or **Ctrl+Shift+Z** to redo it. The **Edit** menu names both actions. In this example, Undo reverses the departure mark and Redo returns the queue to Manual mode.
+
+![Edit menu showing Undo Mark Departure and Redo Manual Order](Screenshots/TCE-19-UndoRedo-1.0.5.png)
+
+Hover over **Undo** or **Redo** beside **Remove gap** to see the action and shortcut. For example, if you marked a departure too early, undo it, move the playhead and press **D** again. Making a new edit clears Redo.
+
+![Undo button beside Remove gap with the tooltip Undo Mark Departure (Ctrl+Z)](Screenshots/TCE-20-UndoTooltip-1.0.5.png)
+
+TCE keeps up to **100 actions** across the open session. These include arrival and departure marks, gap changes, resets, buffer adjustments, approvals, exclusions, reopening a recording, sorts and manual moves.
+
+- Saving keeps the current history available. Starting, opening or recovering a session clears it. The saved file contains your edits and queue order.
+- Adding or removing recordings clears Redo and prior queue-order changes from the history. You can still undo edits to remaining clips. Adding and removing files cannot be undone.
+
 ## 3. Review the queue
 
-Use **Accept & next** to approve the current plan, or **Exclude & next** to omit the recording from output. Both advance to the next recording when available. Exclusion never deletes the source. **Undo approval** returns the selected recording to pending while preserving its draft plan.
+Use **Accept & next** to approve the current plan, or **Exclude & next** to omit the recording from output. Both advance to the next recording when available. Exclusion never deletes the source. **Undo approval** reopens the active recording as pending and preserves its draft plan. Use it when you want to revisit that recording regardless of which action came last.
 
 ![Reviewed queue with mixed decisions](Screenshots/TCE-04-ReviewedQueue.png)
 
@@ -85,9 +134,23 @@ Review all files before finalizing or compiling. **Batch statistics** reports ap
 
 ## 4. Save and resume sessions
 
-Use **Save session** (Ctrl+S) to store a `.tce` file. **File > Save session as** saves a separate copy. Open via **Open session**, recent sessions, or double-click a registered `.tce` file. The session format stores paths, source fingerprints, edit plans and relevant settings, not the footage itself. It checks source file size and last-write timestamps; when files move, relink to matching originals. Sessions with missing or changed originals cannot be resumed until verified.
+Press **Ctrl+S** or choose **File > Save session** to update the current `.tce` file. Untitled and recovered sessions need a filename. **File > Save session as...** (**Ctrl+Shift+S**) lets you save a separate copy. An asterisk in the title bar indicates unsaved changes.
 
-Version 1 and 2 session formats are supported; new saves use format 2.
+Use **Open session**, recent sessions or a registered `.tce` file to resume. TCE restores the exact queue order, sort mode and direction, editing decisions and relevant settings. Keep the original footage available. TCE checks file sizes and last-write times. If files move, relink them to matching originals before resuming.
+
+### Session compatibility
+
+TCE 1.0.5 reads formats 1 through 4. A new file uses the lowest format that can store your queue order.
+
+| Queue order | New file format | Opens in TCE 1.0.4 |
+| --- | --- | --- |
+| Filename A to Z | 2 | Yes |
+| Oldest first or Manual | 3 | No |
+| Filename Z to A or newest first | 4 | No |
+
+When an in-place save upgrades a session to format 3 or 4, TCE first backs up the last saved version beside the original. For example, upgrading a format 2 file named `June.tce` creates `June-v2-backup.tce`. If that name already exists, TCE adds a number. Your work continues in `June.tce`. Later saves keep the upgraded format even if you change the sort back.
+
+If TCE cannot create the backup or detects an external change to the session, it stops the save. Use **Save session as...** with a fresh name. To make a copy for 1.0.4, switch to **Filename A to Z** first and save under a new name.
 
 Unsaved changes are periodically snapshotted for recovery while a session is active. If TCE detects a recovery snapshot at startup, it can offer recovery or discard; recovery does not overwrite the named project. Save manually as well. Only one instance can own the recovery lock. Local successful-run history warns about previously reviewed sources without automatically skipping them.
 
@@ -96,7 +159,7 @@ Unsaved changes are periodically snapshotted for recovery while a session is act
 | What you want | Command | Filename requirement |
 | --- | --- | --- |
 | Trim a screen recording or export individual clips | **Finalize batch** | The MP4 can keep its original name. |
-| Combine approved segments into one chronological video with optional fades | **Compile video** | Each approved MP4 needs a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name. |
+| Combine approved segments in queue order with optional fades | **Compile video** | Each approved MP4 needs a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name. |
 
 For example, the demonstration above was trimmed in TrailCam Editor. To remove a recording overlay at either end, set **Buffer** to **0 s**, mark the first and last moments to keep with **A** and **D**, then press **Enter** to approve the clip. Choose a separate output folder and select **Finalize batch**. Restore your usual buffer afterward because the editor remembers it.
 
@@ -108,7 +171,7 @@ Full approved recordings are copied unchanged. Trimmed or split segments are enc
 
 ## 6. Compile one finished video
 
-After approving or excluding each recording, choose **Compile video...**. Direct compilation reads original recordings according to the approved editing plans. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
+After approving or excluding each recording, choose **Compile video...**. **Compile video** works down the visible queue, skipping excluded recordings. Each approved recording contributes its retained segments in playback order. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
 
 ![AV1 compilation settings with three workers and CUDA decoding](Screenshots/TCE-13-DarkCompile-1.0.4.png)
 
@@ -121,7 +184,7 @@ After approving or excluding each recording, choose **Compile video...**. Direct
 | NVENC preset | P5 (Balanced, factory default) or P7 (Maximum Quality); actual quality and speed depend on footage and hardware |
 | CUDA hardware decoding (CPU fallback) | Optional NVIDIA hardware decoding; retries with CPU decoding if the CUDA attempt fails. Initially disabled. NVENC video encoding remains required. |
 | Opening / closing fades | Optional fade from / to black |
-| Between-date transitions | Optional fade through black between consecutive recording dates |
+| Between-date transitions | Fade through black when adjacent approved recordings have different dates |
 | Matching audio fades | Apply audio fades to selected video transitions |
 | Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds per side; shortened for very short segments |
 
@@ -182,12 +245,17 @@ Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` 
 | Gap start / end / new gap | I / O / G |
 | Reset edits | R |
 | Accept / exclude | Enter / X |
-| Undo approval | Ctrl+Z |
+| Undo the last action | Ctrl+Z |
+| Redo | Ctrl+Y or Ctrl+Shift+Z |
+| Move selected rows in Manual mode with queue focus | Alt+Up / Alt+Down |
+| Cancel a manual drag | Esc |
 | New / open / save session | Ctrl+N / Ctrl+O / Ctrl+S |
 | Save session as | Ctrl+Shift+S |
 
 ## Troubleshooting
 
+- **Date order looks wrong** — The calendar reads file metadata. For footage named from the camera timestamp by TCO, use filename order.
+- **Compile rejects a filename** — The queue examples include a trimmed MP4 with a descriptive name. You can review it or finalize it individually. To compile, use uniquely timestamped approved recordings or exclude that clip.
 - **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
 - **FFmpeg missing:** select the folder containing both executable files.
 - **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.

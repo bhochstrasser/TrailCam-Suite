@@ -2,6 +2,16 @@
 
 [Home](README.md)
 
+## 1.0.5 — Undo, Redo and batch queue ordering
+
+TrailCam Suite 1.0.5 includes TrailCam Editor 1.0.5.0 and the unchanged TrailCam Organizer 1.0.0.0.
+
+- Undo or redo up to 100 actions across recordings, including marks, gap edits, review decisions and queue changes. The Edit menu and button tooltips name the next action. **Ctrl+Z** now undoes the last action. **Undo approval** still reopens the active recording.
+- Sort by filename or MP4 creation date in either direction. Reverse the date order without rescanning files. Use Manual mode to move selected recordings with grips, arrow buttons or **Alt+Up** and **Alt+Down**.
+- Hover over any queue entry to see its full filename and review status.
+- Save the exact order and sorting method in the session. Direct compilation follows the queue and skips excluded recordings. Approved recordings still need unique timestamp filenames.
+- Open older sessions and save in place with automatic backups before upgrades to formats 3 and 4. See [session compatibility](Documentation/TCE-User-Guide.md#session-compatibility) for sharing with 1.0.4.
+
 ## 1.0.4 — Dark Mode and multi-select for TrailCam Editor
 
 TrailCam Suite 1.0.4 includes TrailCam Editor 1.0.4.0 and the unchanged TrailCam Organizer 1.0.0.0.

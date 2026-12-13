@@ -4,17 +4,33 @@ Part of [TrailCam Suite](../README.md).
 
 TrailCam Editor is a lightweight, native C++23 Windows application for reviewing, editing and compiling trail camera recordings. Editing decisions are stored separately from the source footage; original recordings are never modified.
 
-[![TrailCam Editor in Dark Mode with a deer at the birdbath and a color-coded queue](../Documentation/Screenshots/TCE-12-DarkMain-1.0.4.png)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+[![TrailCam Editor in Dark Mode showing a doe and spotted fawn at the birdbath, two retained segments and a manually arranged queue](../Documentation/Screenshots/TCE-24-DarkMain-1.0.5.png)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
 
 [▶ Watch TrailCam Editor in action (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
 
-## Dark Mode
+To keep this page open, Ctrl+click the demo or use the middle mouse button. On macOS, use Command+click.
 
-In TrailCam Editor 1.0.4.0, choose **Edit > Dark Mode** to switch between Light and Dark at any time. The check mark shows when Dark Mode is selected. Your choice applies to the editor, compilation options, reports and history, and persists across restarts. Light Mode is the default.
+## Undo and redo
+
+Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo. Open **Edit** or hover over the arrow buttons beside **Remove gap** to see the next action. The last 100 actions can include both clip edits and changes to the queue.
+
+![Edit menu showing Undo Mark Departure and Redo Manual Order](../Documentation/Screenshots/TCE-19-UndoRedo-1.0.5.png)
 
 ## Batch queue
 
-Select several recordings in the batch queue by dragging, Ctrl+clicking individual rows or Shift+clicking a range. With the queue focused, Ctrl+A selects all. Choose **−** to remove the selection from the session with one confirmation. Original files and output videos stay on disk. Editing commands still affect only the active recording.
+Click **A** for filename order or the **calendar** for date order. Click the active sort again to reverse it. Hover over a recording to read its full filename and review status.
+
+![Calendar selected with a down arrow and the tooltip “Newest first. Click for oldest first.”](../Documentation/Screenshots/TCE-21-QueueSorting-1.0.5.png)
+
+Choose **Manual** to keep the current order and move recordings yourself. Drag across filenames to select a range, then drag a selected row by its left grip to move the group. The session remembers the order and **Compile video** follows it, skipping excluded recordings.
+
+![Manual order with grips on the left and rows 4, 6 and 9 selected](../Documentation/Screenshots/TCE-22-ManualOrdering-1.0.5.png)
+
+[Queue controls and selection](../Documentation/TCE-User-Guide.md#sort-the-batch-queue) · [Undo history](../Documentation/TCE-User-Guide.md#undo-and-redo) · [Session compatibility](../Documentation/TCE-User-Guide.md#session-compatibility)
+
+## Dark Mode
+
+Choose **Edit > Dark Mode** to switch themes. Your choice applies to the editor, compilation options, reports and history and persists across restarts. Light Mode is the default.
 
 ## Features
 
@@ -40,7 +56,9 @@ Select several recordings in the batch queue by dragging, Ctrl+clicking individu
 
 CUDA fallback applies to decoding only during direct compilation; NVENC video encoding is still required. Individual clip finalization supports CPU H.264 encoding or NVENC with CPU fallback.
 
-Direct compilation expects chronologically named recordings in the `YYYY-MM-DD_HH-MM-SS.mp4` format with unique approved recording timestamps. Keep the original recordings available when reopening saved sessions.
+Direct compilation requires a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name for each approved recording, regardless of queue order.
+
+Keep the original recordings available when reopening saved sessions.
 
 ## Getting started
 

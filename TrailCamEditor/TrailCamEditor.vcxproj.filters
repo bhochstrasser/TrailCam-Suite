@@ -21,6 +21,12 @@
     <ClInclude Include="EditorMenus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="EditHistory.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="QueueOrder.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="framework.h">
       <Filter>Header Files</Filter>
     </ClInclude>

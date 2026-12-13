@@ -144,6 +144,8 @@
     <ClInclude Include="framework.h" />
     <ClInclude Include="ThemeManager.h" />
     <ClInclude Include="EditorMenus.h" />
+    <ClInclude Include="EditHistory.h" />
+    <ClInclude Include="QueueOrder.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
     <ClInclude Include="TrailCamEditor.h" />
