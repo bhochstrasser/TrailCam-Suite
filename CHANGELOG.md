@@ -2,6 +2,15 @@
 
 [Home](README.md)
 
+## 1.0.6 — Compile MP4s with any filename
+
+TrailCam Suite 1.0.6 includes TrailCam Editor 1.0.6.0. TrailCam Organizer remains at 1.0.0.0.
+
+- Combine supported MP4s in batch queue order. Different files can share a recording timestamp or have identical names in separate folders.
+- Use Calendar order for [date fades](Documentation/TCE-User-Guide.md#fades-between-recording-dates) with mixed filenames. Filename order supports date fades when every approved recording has a valid timestamp name. Manual order disables date fades for the current compile and preserves your preference.
+- Reuse dates from the calendar sort while the session stays open. The compile dialog explains the date source or why the option is unavailable.
+- Suggest an output name from the recording dates when available. Otherwise use the session name or `TrailCamCompilation.mp4` for an untitled session.
+
 ## 1.0.5 — Undo, Redo and batch queue ordering
 
 TrailCam Suite 1.0.5 includes TrailCam Editor 1.0.5.0 and the unchanged TrailCam Organizer 1.0.0.0.

@@ -18,6 +18,8 @@ Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo. Open **Edit**
 
 ## Batch queue
 
+**New in 1.0.6** — Review, edit and compile supported MP4s with any filename. You can even use two cameras’ recordings with the same name if the files are in different folders.
+
 Click **A** for filename order or the **calendar** for date order. Click the active sort again to reverse it. Hover over a recording to read its full filename and review status.
 
 ![Calendar selected with a down arrow and the tooltip “Newest first. Click for oldest first.”](../Documentation/Screenshots/TCE-21-QueueSorting-1.0.5.png)
@@ -25,6 +27,8 @@ Click **A** for filename order or the **calendar** for date order. Click the act
 Choose **Manual** to keep the current order and move recordings yourself. Drag across filenames to select a range, then drag a selected row by its left grip to move the group. The session remembers the order and **Compile video** follows it, skipping excluded recordings.
 
 ![Manual order with grips on the left and rows 4, 6 and 9 selected](../Documentation/Screenshots/TCE-22-ManualOrdering-1.0.5.png)
+
+For [fades between recording dates](../Documentation/TCE-User-Guide.md#fades-between-recording-dates), choose Calendar order or sort by filename when all approved clips have timestamp names. Manual order keeps opening and closing fades available and disables date fades.
 
 [Queue controls and selection](../Documentation/TCE-User-Guide.md#sort-the-batch-queue) · [Undo history](../Documentation/TCE-User-Guide.md#undo-and-redo) · [Session compatibility](../Documentation/TCE-User-Guide.md#session-compatibility)
 
@@ -56,13 +60,11 @@ Choose **Edit > Dark Mode** to switch themes. Your choice applies to the editor,
 
 CUDA fallback applies to decoding only during direct compilation; NVENC video encoding is still required. Individual clip finalization supports CPU H.264 encoding or NVENC with CPU fallback.
 
-Direct compilation requires a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name for each approved recording, regardless of queue order.
-
 Keep the original recordings available when reopening saved sessions.
 
 ## Getting started
 
-Install TrailCam Editor using the [latest TrailCam Suite release](https://github.com/bhochstrasser/TrailCam-Suite/releases/latest), or build from source using the instructions below. Open your organized MP4 recordings, review and approve the desired footage, save your session, and select **Compile video** to produce a finished MP4.
+Install TrailCam Editor using the [latest TrailCam Suite release](https://github.com/bhochstrasser/TrailCam-Suite/releases/latest), or build from source using the instructions below. Open your MP4s, arrange the queue, then approve or exclude each recording. Save your session and select **Compile video** to produce a finished MP4.
 
 ## Documentation
 

@@ -1,9 +1,9 @@
-; TrailCam Suite 1.0.5 - Inno Setup 7, native x64 installer.
+; TrailCam Suite 1.0.6 - Inno Setup 7, native x64 installer.
 ; Save in Source\Installer. Build both Visual Studio x64 Release projects first.
 ; Keep this AppId unchanged in all subsequent versions.
 #define SuiteName "TrailCam Suite"
-#define SuiteVersion "1.0.5"
-#define FileVersion "1.0.5.0"
+#define SuiteVersion "1.0.6"
+#define FileVersion "1.0.6.0"
 #define Publisher "Bryan Hochstrasser"
 #define RepoURL "https://github.com/bhochstrasser/TrailCam-Suite"
 #define TceProgID "TrailCamSuite.Editor.Session"

@@ -22,7 +22,7 @@ Windows high contrast takes priority. File and folder pickers may follow Windows
 
 A green check beside **VLC folder...** means VLC initialized. A green check beside **FFmpeg folder...** means both executables were found; runtime capabilities are checked later. If either is missing, browse to its installation folder. See [Dependencies](../DEPENDENCIES.md).
 
-Click **Select files...** and choose MP4 recordings. Use Shift+click for a range or Ctrl+click for individual files. Choose a separate **Output folder...** for individual clip exports.
+Click **Select files...** and choose supported MP4 recordings. You can mix camera filenames, descriptive names and timestamped filenames in the same session. Use Shift+click for a range or Ctrl+click for individual files. Choose a separate **Output folder...** for individual clip exports.
 
 ### Sort the batch queue
 
@@ -101,13 +101,24 @@ Green timeline regions are retained; the darker regions are omitted. The colored
 
 ### Undo and redo
 
-Press **Ctrl+Z** to undo the last action, even if you have moved to another recording. Press **Ctrl+Y** or **Ctrl+Shift+Z** to redo it. The **Edit** menu names both actions. In this example, Undo reverses the departure mark and Redo returns the queue to Manual mode.
+Press **Ctrl+Z** to undo the last action, even if you have moved to another recording. Press **Ctrl+Y** or **Ctrl+Shift+Z** to redo it. The **Edit** menu names both actions. In the screenshot, **Undo Mark Departure** removes the last departure mark. **Redo Manual Order** would switch the queue back to Manual mode.
 
 ![Edit menu showing Undo Mark Departure and Redo Manual Order](Screenshots/TCE-19-UndoRedo-1.0.5.png)
 
-Hover over **Undo** or **Redo** beside **Remove gap** to see the action and shortcut. For example, if you marked a departure too early, undo it, move the playhead and press **D** again. Making a new edit clears Redo.
+Hover over **Undo** or **Redo** beside **Remove gap** to see the action and shortcut.
 
 ![Undo button beside Remove gap with the tooltip Undo Mark Departure (Ctrl+Z)](Screenshots/TCE-20-UndoTooltip-1.0.5.png)
+
+#### Turn a departure into a gap
+
+Suppose you press **D** when a doe leaves the frame. A little later, she returns with her fawns. You want to keep both visits.
+
+1. Check that **Edit** shows **Undo Mark Departure** and press **Ctrl+Z** to remove the departure mark.
+2. Return to the moment the doe left. If you already have a gap selected, press **G** for **New gap** so you keep the existing one.
+3. Press **I** for **Gap start**. Move to the moment the doe returns and press **O** for **Gap end**.
+4. Check the timeline. Both visits should be green. The buffer keeps a little footage on each side of the gap. If the pause is short, reduce the buffer to trim more of it.
+
+Starting the new gap clears Redo. If you only need to move a departure, go to the new position and press **D** again.
 
 TCE keeps up to **100 actions** across the open session. These include arrival and departure marks, gap changes, resets, buffer adjustments, approvals, exclusions, reopening a recording, sorts and manual moves.
 
@@ -140,7 +151,7 @@ Use **Open session**, recent sessions or a registered `.tce` file to resume. TCE
 
 ### Session compatibility
 
-TCE 1.0.5 reads formats 1 through 4. A new file uses the lowest format that can store your queue order.
+TCE 1.0.6 uses the same session formats as 1.0.5 and reads formats 1 through 4. A new file uses the lowest format that can store your queue order.
 
 | Queue order | New file format | Opens in TCE 1.0.4 |
 | --- | --- | --- |
@@ -159,7 +170,7 @@ Unsaved changes are periodically snapshotted for recovery while a session is act
 | What you want | Command | Filename requirement |
 | --- | --- | --- |
 | Trim a screen recording or export individual clips | **Finalize batch** | The MP4 can keep its original name. |
-| Combine approved segments in queue order with optional fades | **Compile video** | Each approved MP4 needs a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name. |
+| Combine approved segments in queue order with optional fades | **Compile video** | Any supported MP4 filename works. Different folders can contain clips with the same name. |
 
 For example, the demonstration above was trimmed in TrailCam Editor. To remove a recording overlay at either end, set **Buffer** to **0 s**, mark the first and last moments to keep with **A** and **D**, then press **Enter** to approve the clip. Choose a separate output folder and select **Finalize batch**. Restore your usual buffer afterward because the editor remembers it.
 
@@ -171,7 +182,9 @@ Full approved recordings are copied unchanged. Trimmed or split segments are enc
 
 ## 6. Compile one finished video
 
-After approving or excluding each recording, choose **Compile video...**. **Compile video** works down the visible queue, skipping excluded recordings. Each approved recording contributes its retained segments in playback order. Approved filenames must match `YYYY-MM-DD_HH-MM-SS.mp4` and be unique. Select a new `.mp4` file in an existing folder separate from original recordings.
+After approving or excluding each recording, choose **Compile video...**. TCE works down the visible queue, skips excluded recordings and keeps each recording’s retained segments in playback order. You can mix timestamped recordings with files such as `Garden visit.mp4` and `Fawn's return (trimmed).mp4`. Different source files may share a timestamp or filename. Each source path can appear only once.
+
+Choose a new `.mp4` file in an existing folder separate from the original recordings. When all approved recordings have known dates, TCE suggests a single date or the earliest and latest dates. Calendar order uses local calendar days. Filename and Manual order use dates from valid timestamped names. If any approved date is unknown, a saved session such as `Summer Highlights.tce` suggests `Summer Highlights.mp4`. An untitled session suggests `TrailCamCompilation.mp4`. You can edit the suggestion.
 
 ![AV1 compilation settings with three workers and CUDA decoding](Screenshots/TCE-13-DarkCompile-1.0.4.png)
 
@@ -184,9 +197,25 @@ After approving or excluding each recording, choose **Compile video...**. **Comp
 | NVENC preset | P5 (Balanced, factory default) or P7 (Maximum Quality); actual quality and speed depend on footage and hardware |
 | CUDA hardware decoding (CPU fallback) | Optional NVIDIA hardware decoding; retries with CPU decoding if the CUDA attempt fails. Initially disabled. NVENC video encoding remains required. |
 | Opening / closing fades | Optional fade from / to black |
-| Between-date transitions | Fade through black when adjacent approved recordings have different dates |
+| [Between-date transitions](#fades-between-recording-dates) | Fade through black when adjacent approved recordings have different dates |
 | Matching audio fades | Apply audio fades to selected video transitions |
 | Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds per side; shortened for very short segments |
+
+### Fades between recording dates
+
+**Fade through black between recording dates** applies only when the day changes from one approved recording to the next. Excluded recordings do not affect this decision. Gaps within one recording never trigger a date fade.
+
+| Queue order | When date fades are available |
+| --- | --- |
+| Calendar, oldest or newest first | TCE uses the MP4 creation time for each approved clip, falling back to the file’s last modified time. It groups the timestamps by day in your local time zone. Each approved clip needs a usable date. |
+| Filename, A to Z or Z to A | Every approved filename must contain a valid date and time in the exact format `YYYY-MM-DD_HH-MM-SS.mp4`. Matching timestamps are allowed. |
+| Manual | Date fades are off, even when the filenames contain dates. |
+
+For example, if two July 15 clips are followed by a July 16 clip, only the second join fades. Reversing the queue moves that fade to the first join. If a camera’s visible timestamp differs from the file metadata, use filename order with recordings named by TrailCam Organizer to follow the camera date.
+
+When date fades are unavailable, TCE clears and disables the checkbox for that compile. The note in the dialog explains why. Opening, closing and matching audio fades remain available. TCE restores your date-fade preference the next time the queue qualifies.
+
+### Encoding and output
 
 Compilation preferences are remembered, including CUDA decoding, audio channels and the NVENC preset. Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, with mono or stereo AAC at 48 kHz / 192 kbps. Clips are scaled and padded to fit without stretching. Audio is normalized to the selected channel layout, and missing audio is replaced by silence. Stereo output does not create genuine stereo information from a mono source. Temporary normalized segments are joined by video stream copy, with a continuous AAC audio encode. No separately finalized clips are needed.
 
@@ -255,7 +284,7 @@ Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` 
 ## Troubleshooting
 
 - **Date order looks wrong** — The calendar reads file metadata. For footage named from the camera timestamp by TCO, use filename order.
-- **Compile rejects a filename** — The queue examples include a trimmed MP4 with a descriptive name. You can review it or finalize it individually. To compile, use uniquely timestamped approved recordings or exclude that clip.
+- **Date fades are grayed out** — For mixed filenames, switch to Calendar order. In filename order, check only the approved clips for valid timestamp names. You can [compile in any order](#fades-between-recording-dates) with date fades off.
 - **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
 - **FFmpeg missing:** select the folder containing both executable files.
 - **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.

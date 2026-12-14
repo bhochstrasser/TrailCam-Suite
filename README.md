@@ -23,7 +23,7 @@ TrailCam Organizer reads that visible timestamp using optical character recognit
 | Copy or rename to timestamp-based filenames | Save sessions, recover unsaved edits and track history |
 | Skip existing destination names instead of overwriting | Finalize individual clips or compile one MP4 directly |
 
-### 1. Organize recordings
+### 1. Organize recordings (optional)
 
 ![TCO scan results with timestamp-based filenames](Documentation/Screenshots/TCO-03-ScanComplete.png)
 
@@ -33,9 +33,9 @@ TCO extracts the first video frame with FFmpeg, crops the timestamp region and r
 
 ### 2. Review and edit
 
-**New in 1.0.5** · [Undo and redo edits](Documentation/TCE-User-Guide.md#undo-and-redo) · [Arrange the batch queue](Documentation/TCE-User-Guide.md#sort-the-batch-queue)
+[Undo and redo edits](Documentation/TCE-User-Guide.md#undo-and-redo) · [Arrange the batch queue](Documentation/TCE-User-Guide.md#sort-the-batch-queue)
 
-Mark the action you want to keep and cut quiet stretches from the middle of a recording. If you mark a departure too early, press **Ctrl+Z** and try again. The Edit menu shows exactly what you can undo or redo.
+You mark **Departure** when a doe leaves the frame. Twenty seconds later, she returns with her fawns. Choose **Edit > Undo Mark Departure** (**Ctrl+Z**), then mark **Gap start** (**I**) where she left and **Gap end** (**O**) where she returned. You keep both visits and trim the quiet stretch in between.
 
 ![Edit menu showing Undo Mark Departure and Redo Manual Order](Documentation/Screenshots/TCE-19-UndoRedo-1.0.5.png)
 
@@ -48,6 +48,8 @@ TCE stores edits separately from your footage. Review clips with embedded VLC pl
 [Illustrated TCO guide](Documentation/TCO-User-Guide.md) · [Illustrated TCE guide](Documentation/TCE-User-Guide.md)
 
 ### 3. Compile a finished video
+
+**New in 1.0.6** — Combine supported MP4s with any filename in one video. For example, you can put `Garden visit.mp4` next to `2026-07-15_11-00-00.mp4` without renaming either clip. [How queue order affects date fades](Documentation/TCE-User-Guide.md#fades-between-recording-dates)
 
 ![AV1 compilation settings with three workers and CUDA decoding](Documentation/Screenshots/TCE-13-DarkCompile-1.0.4.png)
 
@@ -80,7 +82,7 @@ External tools are installed separately. See [dependencies and setup](DEPENDENCI
 
 1. Download the Windows x64 installer from the [latest GitHub release](https://github.com/bhochstrasser/TrailCam-Suite/releases/latest). Alternatively, build it from source.
 2. Install either application or both; install the required external tools separately.
-3. In TCO, open **Settings**, test dependencies and calibrate the timestamp crop on a representative recording. Select a source folder and a separate destination folder, then **Scan Files**. Review results before **Process Files**.
+3. **Optional** — To organize recordings by the timestamp on the footage, open **Settings** in TCO, test dependencies and calibrate the timestamp crop on a representative recording. Select a source folder and a separate destination folder, then **Scan Files**. Review results before **Process Files**.
 4. In TCE, locate VLC and FFmpeg if needed, load the MP4 files and arrange the queue. Approve or exclude each recording. Save a `.tce` session.
 5. Choose **Finalize batch** for individual output clips or **Compile video** for one MP4.
 
@@ -93,7 +95,8 @@ Example workstation results from the illustrated guides: 93 recordings scanned s
 ## Current scope and limitations
 
 - TCO supports MP4 footage with a readable timestamp in the `YYYY/MM/DD HH:MM:SS` format. Crop settings are configurable, but other timestamp formats are not yet supported.
-- TCE can review MP4s with other names. Direct compilation requires a unique `YYYY-MM-DD_HH-MM-SS.mp4` timestamp name for each approved recording, even in Manual mode.
+- TCE can review, edit and compile supported MP4s with any filename. Recordings from different folders can share a filename or timestamp. **Compile video** follows the batch queue and skips excluded recordings.
+- [Fades between recording dates](Documentation/TCE-User-Guide.md#fades-between-recording-dates) depend on the queue order. Calendar uses MP4 creation times or file modification times. Filename order requires a valid `YYYY-MM-DD_HH-MM-SS.mp4` name on every approved clip for these fades. Manual order disables them.
 - Direct compilation uses NVIDIA NVENC for video encoding. Optional CUDA hardware decoding falls back to CPU decoding if needed; there is no automatic CPU video encoding or codec fallback for direct compilation. AV1 requires hardware that supports AV1 encoding.
 - Editing is manual; automatic animal detection is not included in 1.0.
 - Sessions refer to the original files rather than embedding footage. Retain your originals and backups.

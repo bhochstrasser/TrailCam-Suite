@@ -12,7 +12,7 @@ TrailCam Suite installs only its own applications and installer-related files. I
 | VLC 3.x x64 | TCE | [VideoLAN Windows download](https://www.videolan.org/vlc/download-windows.html) |
 | NVIDIA driver and GPU | TCE direct compilation | [NVIDIA video encode/decode support matrix](https://developer.nvidia.com/video-encode-and-decode-gpu-support-matrix-new), [drivers](https://www.nvidia.com/Download/index.aspx) |
 
-TrailCam Suite 1.0.5 includes Editor 1.0.5.0 and Organizer 1.0.0.0. Undo, Redo, queue sorting and Dark Mode require no additional software.
+TrailCam Suite 1.0.6 includes Editor 1.0.6.0 and Organizer 1.0.0.0. Undo, Redo, queue sorting and Dark Mode require no additional software.
 
 ## FFmpeg and FFprobe
 
