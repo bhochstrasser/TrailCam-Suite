@@ -1,3 +1,5 @@
+![White-tailed doe and fawn](Documentation/Screenshots/TrailCam-Hero.png)
+
 # TrailCam Suite 2.0.0
 
 **Organize your trail camera recordings. Review the action. Compile a finished video.**
