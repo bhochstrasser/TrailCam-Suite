@@ -1,0 +1,368 @@
+<Window x:Class="TrailCamEditor.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:TrailCamEditor"
+ xmlns:edit="clr-namespace:TrailCam.Shared.Editor;assembly=TrailCam.Shared"
+ Title="TrailCam Editor - 2.0.0" Icon="Assets/TCE.ico"
+ Width="1440" Height="960" MinWidth="920" MinHeight="620"
+ WindowStartupLocation="CenterScreen" Style="{StaticResource {x:Type Window}}"
+ PreviewKeyDown="WindowKeyDown">
+ <Window.Resources>
+   <Style x:Key="TransportButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+     <Setter Property="Margin" Value="0,0,5,0"/><Setter Property="Padding" Value="9,5"/>
+   </Style>
+   <Style x:Key="QueueItem" TargetType="ListBoxItem">
+     <Setter Property="Height" Value="23"/>
+     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+     <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+     <Setter Property="Template"><Setter.Value>
+       <ControlTemplate TargetType="ListBoxItem">
+         <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="5,0">
+           <ContentPresenter VerticalAlignment="Center"/>
+         </Border>
+         <ControlTemplate.Triggers>
+           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+           <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource ButtonBrush}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+         </ControlTemplate.Triggers>
+       </ControlTemplate>
+     </Setter.Value></Setter>
+   </Style>
+ </Window.Resources>
+ <DockPanel>
+   <Menu x:Name="MainMenu" DockPanel.Dock="Top" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+         Padding="10,0" FontSize="13" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+     <Menu.Resources>
+       <Style TargetType="MenuItem">
+         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+         <Setter Property="Background" Value="Transparent"/>
+         <Setter Property="Template">
+           <Setter.Value>
+             <ControlTemplate TargetType="MenuItem">
+               <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" Padding="8,5" CornerRadius="2">
+                 <Grid>
+                   <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                   <Path x:Name="CheckMark" Visibility="Collapsed" Data="M 0,5 L 4,9 L 12,0" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                   <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                   <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,0,0" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                 </Grid>
+               </Border>
+               <ControlTemplate.Triggers>
+                 <Trigger Property="IsChecked" Value="True"><Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/></Trigger>
+                 <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemChrome" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+                 <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ItemChrome" Property="Opacity" Value=".45"/></Trigger>
+               </ControlTemplate.Triggers>
+             </ControlTemplate>
+           </Setter.Value>
+         </Setter>
+         <Style.Triggers>
+           <Trigger Property="Role" Value="SubmenuHeader">
+             <Setter Property="Template">
+               <Setter.Value>
+                 <ControlTemplate TargetType="MenuItem">
+                   <Grid>
+                     <Border x:Name="SubmenuChrome" Background="{TemplateBinding Background}" Padding="8,5" CornerRadius="2">
+                       <Grid>
+                         <Grid.ColumnDefinitions><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                         <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                         <Path Grid.Column="2" Data="M 0,0 L 4,4 L 0,8" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.4"
+                               Margin="20,0,2,0" VerticalAlignment="Center"/>
+                       </Grid>
+                     </Border>
+                     <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            AllowsTransparency="True" Focusable="False">
+                       <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                               Padding="3" CornerRadius="3" MinWidth="220">
+                         <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                           <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle"/>
+                         </ScrollViewer>
+                       </Border>
+                     </Popup>
+                   </Grid>
+                   <ControlTemplate.Triggers>
+                     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="SubmenuChrome" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+                     <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="SubmenuChrome" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+                     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="SubmenuChrome" Property="Opacity" Value=".45"/></Trigger>
+                   </ControlTemplate.Triggers>
+                 </ControlTemplate>
+               </Setter.Value>
+             </Setter>
+           </Trigger>
+           <Trigger Property="Role" Value="TopLevelHeader">
+             <Setter Property="Template">
+               <Setter.Value>
+                 <ControlTemplate TargetType="MenuItem">
+                   <Grid>
+                     <Border x:Name="HeaderChrome" Background="{TemplateBinding Background}" CornerRadius="3" Padding="12,5">
+                       <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                     </Border>
+                     <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                            AllowsTransparency="True" Focusable="False">
+                       <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                               Padding="3" CornerRadius="3" MinWidth="220">
+                         <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                           <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" KeyboardNavigation.TabNavigation="Cycle"/>
+                         </ScrollViewer>
+                       </Border>
+                     </Popup>
+                   </Grid>
+                   <ControlTemplate.Triggers>
+                     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="HeaderChrome" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+                     <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="HeaderChrome" Property="Background" Value="{DynamicResource ButtonBrush}"/></Trigger>
+                   </ControlTemplate.Triggers>
+                 </ControlTemplate>
+               </Setter.Value>
+             </Setter>
+           </Trigger>
+         </Style.Triggers>
+       </Style>
+       <Style TargetType="Separator">
+         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Background="{DynamicResource BorderBrush}" Margin="6,4"/></ControlTemplate></Setter.Value></Setter>
+       </Style>
+     </Menu.Resources>
+     <MenuItem Header="_File">
+       <MenuItem x:Name="NewSessionMenu" Header="New session" InputGestureText="Ctrl+N" Click="NewSessionClick"/>
+       <MenuItem x:Name="OpenSessionMenu" Header="Open session..." InputGestureText="Ctrl+O" Click="OpenSessionClick"/>
+       <MenuItem x:Name="SaveSessionMenu" Header="Save session" InputGestureText="Ctrl+S" Click="SaveSessionClick"/>
+       <MenuItem x:Name="SaveAsSessionMenu" Header="Save session as..." InputGestureText="Ctrl+Shift+S" Click="SaveAsSessionClick"/>
+       <MenuItem x:Name="RecentSessionMenu" Header="Recent sessions"/>
+       <Separator/>
+       <MenuItem Header="E_xit" Click="ExitClick"/>
+     </MenuItem>
+     <MenuItem Header="_Edit">
+       <MenuItem x:Name="UndoMenu" Header="_Undo" InputGestureText="Ctrl+Z" Click="UndoClick"/>
+       <MenuItem x:Name="RedoMenu" Header="_Redo" InputGestureText="Ctrl+Y" Click="RedoClick"/>
+       <Separator/>
+       <MenuItem x:Name="DarkModeMenu" Header="_Dark mode" IsCheckable="True" Click="ThemeClick"/>
+     </MenuItem>
+     <MenuItem Header="_Reports">
+       <MenuItem x:Name="StatsMenu" Header="Batch statistics..." Click="StatsClick"/>
+       <MenuItem x:Name="CsvMenu" Header="Export batch CSV..." Click="CsvClick"/>
+       <MenuItem x:Name="EditingHistoryMenu" Header="Open editing history folder..." Click="EditingHistoryClick"/>
+       <Separator/>
+       <MenuItem x:Name="LastCompileMenu" Header="Last compilation report..." Click="LastCompileClick"/>
+       <MenuItem x:Name="CompileLogsMenu" Header="Open compilation logs folder..." Click="CompileLogsClick"/>
+       <MenuItem x:Name="CompileHistoryMenu" Header="Compilation history..." Click="CompileHistoryClick"/>
+       <MenuItem x:Name="LastFinalizationMenu" Header="Last finalization report..." Click="LastFinalizationClick"/>
+     </MenuItem>
+     <MenuItem Header="_Help">
+       <MenuItem Header="_Keyboard shortcuts..." Click="ShortcutsClick"/>
+       <MenuItem Header="_About TrailCam Editor..." Click="AboutClick"/>
+     </MenuItem>
+   </Menu>
+ <Grid Margin="16">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <DockPanel Margin="0,0,0,10">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button Content="Settings..." ToolTip="Configure VLC, FFmpeg and FFprobe" Click="SettingsClick" Margin="0,0,6,0"/>
+       <Button x:Name="ThemeButton" ToolTip="Switch between dark and light mode" Click="ThemeClick"/>
+     </StackPanel>
+     <StackPanel>
+       <TextBlock Text="TrailCam Editor" FontSize="25" FontWeight="SemiBold"/>
+       <TextBlock Text="Review recordings and compile your trail camera video." Style="{StaticResource MutedText}"/>
+     </StackPanel>
+   </DockPanel>
+   <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="5" Padding="10" Margin="0,0,0,10">
+     <Grid>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Button x:Name="SelectButton" ToolTip="Select a new batch of MP4 recordings" Content="Select recordings..." Click="SelectRecordings" Margin="0,0,10,5"/>
+       <TextBlock x:Name="QueueSummary" Grid.Column="1" VerticalAlignment="Center" Text="No recordings selected"/>
+       <TextBlock x:Name="DependencySummary" Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource MutedText}" Margin="8,0,0,0"/>
+       <Button Grid.Row="1" Content="Output folder..." ToolTip="Choose the output folder" Click="SelectOutput" Margin="0,0,10,0"/>
+       <TextBlock Grid.Row="1" Grid.Column="1" x:Name="OutputLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+       <Button Grid.Row="1" Grid.Column="2" Content="Open output" ToolTip="Open the selected output folder" Click="OpenOutput" HorizontalAlignment="Right"/>
+     </Grid>
+   </Border>
+   <Grid Grid.Row="2">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="550"/><ColumnDefinition Width="8"/><ColumnDefinition x:Name="QueueColumn" Width="320" MinWidth="220" MaxWidth="600"/></Grid.ColumnDefinitions>
+     <Grid>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <TextBlock x:Name="CurrentLabel" Text="No recording selected" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+       <Border Grid.Row="1" Background="#080B0E" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+         <Grid>
+           <local:VideoHost x:Name="Video" Focusable="False"/>
+           <Image x:Name="DecodedPreview" Visibility="Collapsed" Stretch="Uniform" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality"/>
+         </Grid>
+       </Border>
+       <Grid Grid.Row="2" Margin="0,8,0,6">
+         <Grid.RowDefinitions><RowDefinition Height="47"/><RowDefinition Height="20"/></Grid.RowDefinitions>
+         <Grid Grid.Row="0">
+           <local:EditingTimeline x:Name="PlanTimeline" IsHitTestVisible="False" Position="{Binding Value, ElementName=Timeline, Mode=OneWay}"/>
+           <Slider x:Name="Timeline" Minimum="0" Maximum="1" IsEnabled="False" IsMoveToPointEnabled="True"
+              ValueChanged="TimelineChanged" ToolTipService.ShowOnDisabled="True" ToolTipService.InitialShowDelay="650"
+              ToolTip="Click or drag for live preview. Green: keep · Red: omit · Light blue: unfinished gap · Cyan/amber: raw markers">
+             <Slider.Template>
+               <ControlTemplate TargetType="Slider">
+                 <Grid Background="Transparent">
+                   <Track x:Name="PART_Track" Height="32" VerticalAlignment="Top"
+                      Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                      Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                      Orientation="Horizontal" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+                     <Track.DecreaseRepeatButton>
+                       <RepeatButton Focusable="False" IsTabStop="False" Background="Transparent" Opacity="0"/>
+                     </Track.DecreaseRepeatButton>
+                     <Track.Thumb>
+                       <Thumb Width="{x:Static local:EditingTimeline.ThumbWidth}" Focusable="False">
+                         <Thumb.Template>
+                           <ControlTemplate TargetType="Thumb">
+                             <Grid Background="Transparent">
+                               <Border Width="3" Background="White" BorderBrush="#272B30" BorderThickness=".5" Margin="0,2,0,3"/>
+                               <Border Width="12" Height="8" VerticalAlignment="Top" Background="White" BorderBrush="#272B30" BorderThickness="1" CornerRadius="1"/>
+                             </Grid>
+                           </ControlTemplate>
+                         </Thumb.Template>
+                       </Thumb>
+                     </Track.Thumb>
+                     <Track.IncreaseRepeatButton>
+                       <RepeatButton Focusable="False" IsTabStop="False" Background="Transparent" Opacity="0"/>
+                     </Track.IncreaseRepeatButton>
+                   </Track>
+                 </Grid>
+                 <ControlTemplate.Triggers>
+                   <Trigger Property="IsEnabled" Value="False"><Setter TargetName="PART_Track" Property="Opacity" Value=".35"/></Trigger>
+                 </ControlTemplate.Triggers>
+               </ControlTemplate>
+             </Slider.Template>
+           </Slider>
+         </Grid>
+         <TextBlock x:Name="Clock" Grid.Row="1" Text="0:00.000 / 0:00.000" FontFamily="Consolas"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="Elapsed / total recording time"/>
+       </Grid>
+       <WrapPanel Grid.Row="3" Margin="0,0,0,8">
+         <Button x:Name="PreviousButton" ToolTip="Previous recording (Ctrl+Left)" Content="« Previous" Click="PreviousClick" Style="{StaticResource TransportButton}"/>
+         <Button x:Name="BackSecond" ToolTip="Seek back 1 second (Left)" Content="−1 sec" Click="BackSecondClick" Style="{StaticResource TransportButton}"/>
+         <Button x:Name="BackFrame" Content="‹ Frame" Click="BackFrameClick" Style="{StaticResource TransportButton}" ToolTip="Previous frame using FFmpeg/FFprobe (Comma)"/>
+         <Button x:Name="PlayButton" ToolTip="Play or pause (Space)" Content="Play" Click="PlayClick" MinWidth="78" Style="{StaticResource TransportButton}"/>
+         <Button x:Name="ForwardFrame" Content="Frame ›" Click="ForwardFrameClick" Style="{StaticResource TransportButton}" ToolTip="Next frame (VLC or active FFmpeg frame preview; Period)"/>
+         <Button x:Name="ForwardSecond" ToolTip="Seek forward 1 second (Right)" Content="+1 sec" Click="ForwardSecondClick" Style="{StaticResource TransportButton}"/>
+         <Button x:Name="NextButton" ToolTip="Next recording (Ctrl+Right)" Content="Next »" Click="NextClick" Style="{StaticResource TransportButton}"/>
+         <Button x:Name="MuteButton" ToolTip="Mute or unmute (M)" Content="Mute (M)" Click="MuteClick" Style="{StaticResource TransportButton}"/>
+       </WrapPanel>
+       <Border Grid.Row="4" Background="{DynamicResource SurfaceBrush}" CornerRadius="5" Padding="8">
+         <StackPanel>
+           <WrapPanel Margin="0,0,0,5">
+             <Button x:Name="ArrivalButton" ToolTip="Mark arrival; retain the configured buffer before it (A)" Content="Arrival (A)" Click="EditClick" Tag="Arrival" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="DepartureButton" ToolTip="Mark departure; retain the configured buffer after it (D)" Content="Departure (D)" Click="EditClick" Tag="Departure" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="GapStartButton" ToolTip="Mark start of a gap (I)" Content="Gap start (I)" Click="EditClick" Tag="GapStart" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="GapEndButton" ToolTip="Mark end of a gap (O)" Content="Gap end (O)" Click="EditClick" Tag="GapEnd" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="NewGapButton" ToolTip="Start a new gap or discard the unfinished gap start (G)" Content="New gap (G)" Click="EditClick" Tag="NewGap" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="RemoveGapButton" ToolTip="Remove the selected gap" Content="Remove gap" Click="EditClick" Tag="RemoveGap" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="ResetButton" ToolTip="Reset all edits on this recording (R)" Content="Reset changes" Click="EditClick" Tag="Reset" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="UndoButton" Content="Undo" Click="UndoClick" Style="{StaticResource TransportButton}" ToolTip="Undo (Ctrl+Z)"/>
+             <Button x:Name="RedoButton" Content="Redo" Click="RedoClick" Style="{StaticResource TransportButton}" ToolTip="Redo (Ctrl+Y)"/>
+           </WrapPanel>
+           <WrapPanel Margin="0,0,0,6">
+             <TextBlock Text="Buffer:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+             <ComboBox x:Name="BufferBox" ToolTipService.ShowOnDisabled="True" ToolTip="Seconds retained around arrival, departure and gap boundaries" Width="76" SelectionChanged="BufferChanged" Margin="0,0,12,0">
+               <ComboBoxItem Content="0 s"/><ComboBoxItem Content="1 s"/><ComboBoxItem Content="2 s"/>
+               <ComboBoxItem Content="3 s"/><ComboBoxItem Content="4 s"/><ComboBoxItem Content="5 s"/>
+             </ComboBox>
+             <TextBlock Text="Edit gap:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+             <ComboBox x:Name="GapBox" ToolTipService.ShowOnDisabled="True" ToolTip="Choose which existing gap to edit, or select New gap" Width="115" SelectionChanged="GapChanged" Margin="0,0,12,0"/>
+             <TextBlock x:Name="PlanSummary" Text="No editing plan" VerticalAlignment="Center" Margin="0,3,0,3"/>
+           </WrapPanel>
+           <WrapPanel>
+             <Button x:Name="AcceptButton" ToolTip="Accept this recording and its retained segments, then advance (Enter)" Content="Accept &amp; next (Enter)" Click="AcceptClick" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource WindowBrush}" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="ExcludeButton" ToolTip="Exclude this recording without deleting its file, then advance (X)" Content="Exclude &amp; next (X)" Click="ExcludeClick" Background="#9F4145" Foreground="White" Style="{StaticResource TransportButton}"/>
+             <Button x:Name="ReopenButton" Content="Reopen recording" Click="ReopenClick" Style="{StaticResource TransportButton}" ToolTip="Undo approval/exclusion; preserve draft marks"/>
+             <Button x:Name="CompileButton" Content="Compile video..." Click="CompileClick" ToolTipService.ShowOnDisabled="True" IsEnabled="False" Style="{StaticResource TransportButton}" Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource WindowBrush}"/>
+             <Button x:Name="ExportClipsButton" Content="Export individual clips..." Click="ExportClipsClick" ToolTip="Copy full recordings and encode retained intervals into individual MP4 files" ToolTipService.ShowOnDisabled="True" IsEnabled="False" Style="{StaticResource TransportButton}"/>
+           </WrapPanel>
+           <!-- Both views occupy the same fixed row; switching does not change VLC geometry. -->
+           <Grid Margin="0,5,0,0" Height="52">
+             <DockPanel x:Name="BatchSummaryPanel" VerticalAlignment="Center">
+               <Button DockPanel.Dock="Right" x:Name="StatsButton" ToolTip="Show reviewed counts, approved runtime and batch statistics" Content="Batch statistics..." Click="StatsClick" Padding="8,3"/>
+               <TextBlock x:Name="BatchSummary" Text="Approved runtime: 0:00.000" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+             </DockPanel>
+             <DockPanel x:Name="CompileProgressPanel" Visibility="Collapsed" VerticalAlignment="Center">
+               <Button x:Name="CancelCompileButton" Content="Cancel compilation" Click="CancelCompileClick" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="8,3"/>
+               <StackPanel VerticalAlignment="Center">
+                 <TextBlock x:Name="CompileProgressText" TextTrimming="CharacterEllipsis" Margin="0,0,0,2"/>
+                 <ProgressBar x:Name="CompileProgressBar" Minimum="0" Maximum="100" Height="10" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource WindowBrush}"/>
+                 <TextBlock x:Name="CompileTimingText" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+               </StackPanel>
+             </DockPanel>
+           </Grid>
+         </StackPanel>
+       </Border>
+     </Grid>
+     <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" ResizeDirection="Columns" Background="{DynamicResource BorderBrush}"/>
+     <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6">
+       <DockPanel>
+         <TextBlock DockPanel.Dock="Top" x:Name="QueueHeader" Text="Recording queue · 0" FontWeight="SemiBold" Margin="4,2,4,7"/>
+         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+           <ComboBox x:Name="OrderBox" ToolTipService.ShowOnDisabled="True" Width="152" SelectionChanged="OrderChanged" Margin="0,0,4,0" ToolTip="Date sorting reads MP4 creation time; falls back to file modification time">
+             <ComboBoxItem Content="Name A–Z"/><ComboBoxItem Content="Name Z–A"/>
+             <ComboBoxItem Content="Date oldest first"/><ComboBoxItem Content="Date newest first"/><ComboBoxItem Content="Manual order"/>
+           </ComboBox>
+           <Button x:Name="MoveUp" Content="↑" Click="MoveUpClick" Padding="6,3" Margin="0,0,3,0" ToolTip="Move selected recordings up (Alt+Up)"/>
+           <Button x:Name="MoveDown" Content="↓" Click="MoveDownClick" Padding="6,3" Margin="0,0,3,0" ToolTip="Move selected recordings down (Alt+Down)"/>
+           <Button x:Name="AddButton" Content="+" Click="AddQueueClick" Padding="6,3" Margin="0,0,3,0" ToolTip="Add recordings to queue"/>
+           <Button x:Name="RemoveButton" Content="−" Click="RemoveQueueClick" Padding="6,3" ToolTip="Remove selected recordings from queue only (Undo restores them)"/>
+         </WrapPanel>
+         <ListBox x:Name="Queue" SelectionMode="Extended" SelectionChanged="QueueSelectionChanged" PreviewMouseLeftButtonDown="QueueDragStart" PreviewMouseMove="QueueDragMove" AllowDrop="True" DragOver="QueueDragOver" Drop="QueueDrop" Background="{DynamicResource SurfaceBrush}" BorderThickness="0" Foreground="{DynamicResource TextBrush}" ItemContainerStyle="{StaticResource QueueItem}"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Item">
+           <!-- Retain the theme surface while the queue is disabled for compilation.
+                The stock WPF ListBox template substitutes a system light brush. -->
+           <ListBox.Template>
+             <ControlTemplate TargetType="ListBox">
+               <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                       BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                 <ScrollViewer x:Name="PART_ScrollViewer" Focusable="False"
+                               CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                               HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                               VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                   <ItemsPresenter/>
+                 </ScrollViewer>
+               </Border>
+             </ControlTemplate>
+           </ListBox.Template>
+           <ListBox.ItemTemplate><DataTemplate>
+             <Grid Background="Transparent" ToolTipService.InitialShowDelay="500">
+               <Grid.ToolTip><StackPanel>
+                 <TextBlock Text="{Binding FullPath}" TextWrapping="Wrap"/>
+                 <TextBlock Text="{Binding Review}" Style="{StaticResource MutedText}"/>
+                 <TextBlock Text="{Binding HistoryDescription}" Style="{StaticResource MutedText}"/>
+               </StackPanel></Grid.ToolTip>
+               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="18"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+               <Border x:Name="RowGrip" Width="16" Height="19" Background="Transparent" Cursor="SizeAll"
+                       ToolTip="Drag to reorder selected recordings">
+                 <Border.Style><Style TargetType="Border">
+                   <Setter Property="Visibility" Value="Collapsed"/>
+                   <Style.Triggers>
+                     <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}" Value="{x:Static edit:QueueOrder.Manual}">
+                       <Setter Property="Visibility" Value="Visible"/>
+                     </DataTrigger>
+                   </Style.Triggers>
+                 </Style></Border.Style>
+                 <Path Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                       Data="M 0,0 H 7 M 0,4 H 7 M 0,8 H 7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+               </Border>
+               <TextBlock Grid.Column="1" Text="{Binding ReviewMark}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center">
+                 <TextBlock.Style><Style TargetType="TextBlock">
+                   <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                   <Style.Triggers>
+                     <DataTrigger Binding="{Binding Review}" Value="{x:Static edit:ReviewKind.Full}"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                     <DataTrigger Binding="{Binding Review}" Value="{x:Static edit:ReviewKind.Trimmed}"><Setter Property="Foreground" Value="#D09A39"/></DataTrigger>
+                     <DataTrigger Binding="{Binding Review}" Value="{x:Static edit:ReviewKind.Split}"><Setter Property="Foreground" Value="#D09A39"/></DataTrigger>
+                     <DataTrigger Binding="{Binding Review}" Value="{x:Static edit:ReviewKind.Excluded}"><Setter Property="Foreground" Value="#DE6C70"/></DataTrigger>
+                   </Style.Triggers>
+                 </Style></TextBlock.Style>
+               </TextBlock>
+               <TextBlock Grid.Column="2" Text="{Binding Number}" Style="{StaticResource MutedText}" FontSize="12" VerticalAlignment="Center"/>
+               <TextBlock Grid.Column="3" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" FontSize="13" VerticalAlignment="Center"/>
+             </Grid>
+           </DataTemplate></ListBox.ItemTemplate>
+         </ListBox>
+       </DockPanel>
+     </Border>
+   </Grid>
+   <DockPanel Grid.Row="3" Margin="0,10,0,0">
+     <TextBlock DockPanel.Dock="Right" Text="2.0.0" Style="{StaticResource MutedText}" Margin="14,0,0,0"/>
+     <TextBlock DockPanel.Dock="Right" Margin="10,0,0,0"><Hyperlink Click="AboutClick" Foreground="{DynamicResource TextBrush}" TextDecorations="{x:Null}">About TCE</Hyperlink></TextBlock>
+     <TextBlock x:Name="Status" Text="Ready — select recordings." Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+ </Grid>
+ </DockPanel>
+</Window>

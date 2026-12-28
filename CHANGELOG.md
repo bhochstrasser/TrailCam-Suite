@@ -1,134 +1,291 @@
 # Changelog
 
-[Home](README.md)
+## TrailCam Suite 2.0.0 — Production release
 
-## 1.0.6 — Compile MP4s with any filename
+A complete C# / WPF rewrite of both applications, with a shared, self-contained Windows x64 installer and independent media-tool configuration. See the [2.0.0 release notes](Documentation/Release-2.0.0.md).
 
-TrailCam Suite 1.0.6 includes TrailCam Editor 1.0.6.0. TrailCam Organizer remains at 1.0.0.0.
+### Organizer
+- Reusable camera profiles, interactive timestamp crop and threshold preview, six timestamp sources, strict OCR clock validation and timestamp comparison.
+- Parallel scanning (1/2/4/8 workers), live progress, CSV, duplicate-name reporting, and safe copy/move/rename with operation logs.
+- Automatic C# recovery of supported malformed AVI files (25/30 fps variants); verified timestamp-named MP4 copies preserve source AVIs.
 
-- Combine supported MP4s in batch queue order. Different files can share a recording timestamp or have identical names in separate folders.
-- Use Calendar order for [date fades](Documentation/TCE-User-Guide.md#fades-between-recording-dates) with mixed filenames. Filename order supports date fades when every approved recording has a valid timestamp name. Manual order disables date fades for the current compile and preserves your preference.
-- Reuse dates from the calendar sort while the session stays open. The compile dialog explains the date source or why the option is unavailable.
-- Suggest an output name from the recording dates when available. Otherwise use the session name or `TrailCamCompilation.mp4` for an untitled session.
+### Editor
+- Embedded VLC preview, second/frame navigation, retained interval editing, trim/split/gaps and non-destructive review; 100-action undo/redo, multi-select and manual ordering.
+- Compatible .tce session persistence, source fingerprints and relink, recent sessions, backups and local auto-recovery.
+- Individual clip export, direct H.264/HEVC/AV1 compilation with NVENC or CPU encoding, audio/fade settings, stage timing and ETA.
+- Optional full decode verification with CUDA/CPU fallback, stage-specific logs, date eligibility and duration warnings.
+- Grouped compilation history including known legacy history, reports, [H] sources, and MP4 provenance metadata on new encodes. Ordinary copies and full exports remain byte-preserving.
+- Remove personal 35–40 minute runtime target; support opening registered .tce sessions from Explorer or the command line through the validated session loader.
 
-## 1.0.5 — Undo, Redo and batch queue ordering
+### Shared and installer
+- Stable 2.x identity and settings folders, optional migration of compatible development settings and known legacy history, and custom/bundled dependency paths.
+- Shared FFmpeg/FFprobe, VLC and Tesseract; pinned archive verification; self-contained Release builds and SHA-256 sidecars; Inno Setup compiler detection.
+- Optional desktop shortcuts and 2.x session-file registration, with previous Windows defaults preserved; display Select Destination Location on reinstall as well as clean installation.
+- Shared light/dark styling, persistent window geometry, updated 2.0.0 branding, full replacement user guides and screenshots.
 
-TrailCam Suite 1.0.5 includes TrailCam Editor 1.0.5.0 and the unchanged TrailCam Organizer 1.0.0.0.
+## 2.0 development history
 
-- Undo or redo up to 100 actions across recordings, including marks, gap edits, review decisions and queue changes. The Edit menu and button tooltips name the next action. **Ctrl+Z** now undoes the last action. **Undo approval** still reopens the active recording.
-- Sort by filename or MP4 creation date in either direction. Reverse the date order without rescanning files. Use Manual mode to move selected recordings with grips, arrow buttons or **Alt+Up** and **Alt+Down**.
-- Hover over any queue entry to see its full filename and review status.
-- Save the exact order and sorting method in the session. Direct compilation follows the queue and skips excluded recordings. Approved recordings still need unique timestamp filenames.
-- Open older sessions and save in place with automatic backups before upgrades to formats 3 and 4. See [session compatibility](Documentation/TCE-User-Guide.md#session-compatibility) for sharing with 1.0.4.
+The milestone notes below record the implementation history. Statements about pending work or tests in these entries describe the stage at that time, not current production behavior. Prior 1.x release history is retained through the project's [release archive](https://github.com/bhochstrasser/TrailCam-Suite/releases).
 
-## 1.0.4 — Dark Mode and multi-select for TrailCam Editor
+### Production consolidation (pre-publication notes)
 
-TrailCam Suite 1.0.4 includes TrailCam Editor 1.0.4.0 and the unchanged TrailCam Organizer 1.0.0.0.
+- Production installer identity, stable install and per-user data locations.
+- Consolidate the previously verified beta build fixes: ISCC version detection,
+  editor settings round-trip checks, and explicit OCR clock-field validation.
+- Double-click installer build launcher and SHA-256 sidecar generation.
+- Optional first-launch migration of compatible 2.0-dev settings/history and
+  known legacy AppData history; originals retained, no registry writes.
+- Tool versions and full-path hover tips, all-dependency testing in both apps.
+- TCE: remove personal 35–40 minute runtime target; live stage progress,
+  elapsed time, media speed and estimated remaining time.
+- TCE: optional strict full decode verification using CUDA with CPU fallback,
+  separate verification logs and encode/join/verification times.
+- TCE: title, creation comment and FFmpeg encoding-tool tag on new encodes;
+  keep unmodified full-copy exports and ordinary TCO files byte-identical.
+- Separate minor final-frame padding (50 ms or less) from duration warnings.
 
-- Select several recordings in the batch queue by dragging, Ctrl+clicking individual rows or Shift+clicking a range. With the queue focused, Ctrl+A selects all. Choose **−** to remove the selection from the session with one confirmation. Original files and output videos stay on disk.
-- Switch between Light and Dark with **Edit > Dark Mode**. Light is the default. The editor remembers your choice across restarts.
-- Review footage with a charcoal interface, color-coded queue entries and the familiar green and red timeline. The theme does not affect video colors.
-- Use the same theme in compilation options, progress indicators, compilation history, statistics, reports and confirmation dialogs.
-- Continue using existing sessions, activity buffer preferences, recovery files and compilation history. No conversion or additional runtime dependency is required.
+## TrailCam Suite 2.0.0-beta01 — Unified installer
 
-## 1.0.3 — Persistent activity buffer and global compilation history
+- Installer source and Windows build script for TCO 2.0.0 and TCE beta01.
+- Shared Tools directory defaults, custom paths preserved, bundled-tools reset controls.
+- Pin and verify complete FFmpeg 9.1 Full and portable VLC 3.0.24 packages; online or offline build.
+- Stage tested local x64 Tesseract and English data; use adjacent tessdata for OCR.
+- Isolated beta install, no global tool registrations or 1.x removal, retain dev settings/history.
+- Windows installer compilation, clean-machine tests and licensing audit pending.
 
-Suite installer version: `1.0.3` (file/product version `1.0.3.0`). TrailCam Editor: `1.0.3.0`. TrailCam Organizer remains `1.0.0.0`.
+## TCE 2.0.0-dev12a — Compilation history navigation
 
-### TrailCam Editor
+- All sessions shows one row per full session pathname, with last attempt, latest status, total attempts and last successful attempt. Unlinked runs stay separate.
+- View attempts and double-click open a session's individual attempts in the same window. Back to all sessions restores the selected group.
+- Current session shows its attempts directly; the existing full pathname and radio layout remain.
+- Individual attempt columns restore Decode and Workers; view summary and other attempt actions remain available only on attempt rows.
+- Existing reports and legacy history remain unchanged.
 
-- Remember the last selected activity buffer (0–5 seconds) across clips, sessions and restarts. A fresh profile defaults to two seconds. Previously edited, approved or excluded clips retain their saved buffer; existing approved intervals are not retroactively changed.
-- Add global compilation history under Reports > Compilation history, available even with no session loaded. Retain the current-session view.
-- Group attempts by recorded full session path; show sortable attempt counts, latest attempt status and last successful compilation separately. Drill down into any session and select individual attempts, then return to the global list without changing the editing session.
-- Preserve existing attempt statistics and log, summary, output-folder and video actions. Remember history scope, window placement and per-view column widths.
-- Include older or untitled records as separate unlinked entries when the logs contain usable information; do not infer session identity or missing statuses from folder names.
-- Preserve session format compatibility, original-file protection and existing direct compilation behavior. No new dependencies or AVI recovery integration.
+## TCE 2.0.0-dev12 — History parity and workflow polish
 
-### Build and installer
+- Compilation history: radio-button scope, full current pathname, per-session total Attempts column, count/status breakdown and latest success in selected attempt details. Keep individual attempt rows and existing actions; no extra drill-down.
+- Discover v1.x and v2.x compile logs and history snapshots in known local roots without moving or rewriting them.
+- Historical [H] source match indicators, including exclusions; confirmation when selecting/adding matching sources. Filename + size + last-write identity, not a content hash.
+- Fixed-height shared batch-summary/progress row prevents preview resizing during compilation/export.
+- Stationary scrub settles to a paused frame; motion seeks again and release restores prior playback state.
+- Bounded staging cleanup retry extended to ten seconds for transient locks. Old retained staging is not automatically removed.
+- New regression fixtures for legacy logs, attempt counts, source history and staged cancellation; Windows acceptance pending.
 
-- Correct the Debug x64 static C++ runtime to `/MTd`; Release x64 retains `/MT`.
-- Update TCE and suite installer version information. Preserve the installer AppId, executable names, file associations and production settings/data locations. TCO is unchanged.
+## TCE 2.0.0-dev11 — Individual export and compilation history
 
-### Validation
+- Restore individual clip export/finalization: byte-identical full copies, native-size H.264 VFR trimmed/split encodes, optional NVENC with CPU retry, source/fixed/custom bitrate, 1/2/4 workers, optional source audio preserved as AAC 64 kbps. Legacy suffixes, queue order, collision preflight, source identity checks, staged verification and no-overwrite publication/rollback.
+- Last finalization report and historical runtime/output-size statistics stored in the existing compatible .tce render fields. Successful exports create editing history snapshots and ExportLogs; direct compilation does not change legacy finalization state.
+- Reports > Compilation history reads existing dev10 and newer attempts, scopes to current/all/selected sessions, displays summary and provides log/output/play/snapshot-folder navigation. Missing outputs disable applicable actions.
+- Explicit theme-aware TCE queue template preserves the background while disabled. Bounded cleanup retry on cancellation avoids premature deletion during Windows file-handle release; unexpected files/links or persistent locks are retained and reported.
+- Fix test project variable shadowing (CS0136). Preserve the Windows-accepted dev10 encoding/verification pipeline and TCO 2.0.0.
 
-- Development tests confirmed grouped history, drill-down, existing session compatibility and buffer inheritance. A 13-recording smoke test compiled 12 retained segments into a 3:18.632 video in 20.938 seconds with AV1 / 5 Mbps / P5, three workers and CUDA decoding (zero retries or CPU fallbacks); the new attempt appeared in history. Performance varies by hardware and footage.
+## TCE 2.0.0-dev10 — Direct video compilation
 
-## 1.0.2 — CUDA hardware decoding and enhanced compilation history (2026-12-10)
+- Enable Compile video after all recordings have been reviewed and at least one is approved. Preserve queue order, buffered intervals and multiple retained segments; skip exclusions.
+- Theme-aware output and encoding options: H.264 / HEVC / AV1, NVENC or CPU, per-codec bitrate, P5/P7, 1–8 workers, CUDA decode with CPU decode retry, mono/stereo AAC, boundary fades and optional full decode verification.
+- Normalize segments to 1920×1080, 30000/1001 fps, YUV420P and 48 kHz PCM, adding silence where source audio is absent. Enforce exact frame/sample totals, validate staged streams, compare HEVC/AV1 decoder configuration, then stream-copy video and encode audio once to AAC.
+- Use unique staging, verify all source fingerprints before/after, never overwrite output, preserve failure staging and logs, and clean known temporary files after success or cancellation.
+- Save compile preferences independently of the legacy session format, produce a report and logs, and retain a session snapshot after success. Do not modify reviewed plans when omitting a validated non-video tail, nor update legacy finalization statistics.
+- Preserve dev09b playback, editing and session workflow. TCO and shared UI unchanged. Individual exports and full compilation history UI remain separate milestones.
 
-Suite installer version: `1.0.2` (file/product version `1.0.2.0`). TrailCam Editor: `1.0.2.0`. TrailCam Organizer remains `1.0.0.0`.
+## TCE 2.0.0-dev09b — Recent sessions polish
 
-### TrailCam Editor
+- Recent sessions displays the numbered full pathname directly rather than a filename/folder pair separated by a pipe. Remove duplicate pathname tooltip and allow horizontal scrolling for exceptionally long paths.
+- Preserve all dev09a session, backup, per-recording playhead, VLC and editing behavior. TCO remains 2.0.0.
 
-- Add optional CUDA/NVDEC hardware decoding for direct compilation with automatic CPU decoding fallback. Video encoding continues to use the selected NVIDIA NVENC codec.
-- Add mono/stereo audio output selection at 48 kHz / 192 kbps AAC, including normalization of source audio and silence for recordings without audio.
-- Add NVENC P5 (Balanced) and P7 (Maximum Quality) presets; P5 remains the factory default.
-- Remember audio channel, preset and CUDA decoding selections alongside the existing encoding preferences.
-- Use human-readable compilation log folder names with session names, timestamps and unique identifiers; move individual segment diagnostics into a `Segments` subfolder.
-- Associate compilation attempts with saved sessions and use shared compilation identifiers for logs and successful history snapshots.
-- Add a sortable, resizable session compilation history table with persistent window placement and column widths, selected-attempt details, and direct access to log folders, summaries, output folders and completed videos.
-- Record successful, canceled and failed attempts, with encoding settings, transitions, decoding statistics and phase timings in reports.
-- Add an encoding progress watchdog and more granular diagnostic timings.
-- Preserve the existing session file format, original-file protection, output collision protection and direct-from-original compilation workflow. Existing session formats 1 and 2 remain supported.
+## TCE 2.0.0-dev09a — Session workflow polish
 
-### Installer
+- Restore a themed, automatically expanding Recent sessions submenu with up to ten filename/directory entries.
+- Remember each recording's last displayed scrubber position across clip navigation and queue reorder within a session; unfinished-gap blue preview follows the restored playhead. Explicit session and history resume targets take precedence. New/open resets the in-memory positions.
+- Place new upgrade/overwrite backups in a sibling Backups subfolder, created only when needed. Preserve unique names, atomic replacement and existing backups; refuse a save if the required backup cannot be made.
+- No wire-format or media-engine changes; dev09 cross-version session reopening confirmed in Windows TCE 1.0.6.0. TCO remains 2.0.0.
 
-- Update the suite installer and TCE file/product versions without changing the installer AppId, installed executable names or session file association identifiers. TCO is unchanged.
+## TCE 2.0.0-dev09 — Session persistence
 
-### Validation
+- File menu and shortcuts: New, Open, Save, Save As, Recent sessions. Title displays filename and unsaved asterisk; destructive navigation prompts Save/Discard/Cancel.
+- UTF-8 v1–v4 legacy .tce reader and compatible v2–v4 writer. Preserve source paths, size/FILETIME fingerprints, queue and selected recording, playhead, raw marks, buffers, unfinished gaps, review decisions, output folder, mute and historical render options/statistics.
+- Atomic flushed session writes with external-change checks; preserve an upgrade/overwrite backup. Verify all sources on open/save; relink matching source files by folder, never silently rebind changed footage.
+- Local crash recovery every ten seconds while dirty, single-instance recovery lock; recover as untitled or discard/leave untouched. Original video files and manually saved sessions are not overwritten by recovery.
+- Undo/redo remains session-local (cleared when opening); restored sessions preserve saved edit plans. No compiler or individual export yet. dev08d frame-preview logic and shared UI remain intact.
 
-- Verify byte-for-byte identical output (SHA-256) for CPU and CUDA decoding on a matched short test, and for one- versus three-worker CUDA compilation across development revisions on a matched 112-segment, 37:35 test.
-- Verify stereo AAC output with FFprobe, P7 compilation, cancellation history, preference persistence, history sorting and video playback on the development workstation.
-- Complete production compilations using the installed TCE executable: a 27:22.975 video in 2:39.359 (78 CUDA segments), and a 16:29.322 video in 1:36.515 (52 CUDA segments), both at AV1 / 5 Mbps / P5 with three workers and zero CUDA retries or CPU fallbacks. Performance depends on hardware and footage. True stereo source separation and other GPU models have not been validated in these tests.
+## TCE 2.0.0-dev08d — FFmpeg-assisted frame preview
 
-## 1.0.1 — Maintenance update
+- Replace the unsuccessful paused VLC reverse-seek experiment with FFprobe presentation timestamps and FFmpeg ordinal-based decoding.
+- Display decoded stills in a dedicated WPF surface; the clock, timeline and edit positions follow the displayed still.
+- Cache up to 12 frames in memory, cancel pending work on navigation or seek, and retain the last image/position on failure. Forward stepping remains native until reverse preview is entered; both buttons then step on the decoded index until play or scrub.
+- Play hands off at the decoded timestamp to VLC using its existing live seek mechanism. Initial anchoring uses the prior VLC estimate and is not guaranteed frame-exact; VLC handoff remains approximate.
+- FFmpeg and FFprobe must be configured; no new third-party dependency. TCO and shared UI unchanged.
 
-Suite installer version: `1.0.1` (file/product version `1.0.1.0`). TrailCam Editor: `1.0.1.0`. TrailCam Organizer remains `1.0.0.0`.
+## TCE 2.0.0-dev08c — Paused previous-frame seek experiment
 
-### TrailCam Editor
+- Reverse frame button/Comma uses one direct seek after pause acknowledgement; no live playback or second seek during reverse stepping.
+- Preserve fractional requested position and hold the clock/scrubber while the seek settles. Queue bounded subsequent reverse requests and wait for acknowledgement before dispatch.
+- If VLC does not confirm its clock near the target, warn and cancel queued requests; never fall back to the old bouncing playback path automatically. A clock acknowledgement does not prove that the video surface refreshed.
+- Keep the validated native forward path, normal live scrub, one-second transports and review logic. TCO 2.0.0 and shared UI unchanged.
 
-- Correct the editing timeline when FFprobe confirms that a matching container duration extends more than 250 ms beyond the actual video stream, where stream metadata permits a safe correction.
-- Preserve full-recording approvals and safely constrain compatible existing plans, including at compilation preflight. Explicit markers beyond available video still require manual review.
-- Cache source timing probes during review and log automatic duration adjustments. Compilation rechecks source metadata and recalculates frame and audio sample counts after corrections.
-- Retain the existing short-tail padding tolerance and original-file protection. Session format 2 remains unchanged; existing version 1 and 2 sessions remain supported.
-- Individual full-clip finalization continues to copy original files unchanged.
+## TCE 2.0.0-dev08b — Native step position synchronization
 
-### Installer
+- Maintain a fractional-millisecond estimate during native forward frame stepping, even when VLC reports a stale paused media time.
+- Update the centered clock, scrubber and editing marker position together; backward/relative seeking bases its target on the same estimate.
+- A newer VLC clock may advance the estimate, but stale reports cannot rewind it; reset on explicit seek, play, clip change, EOF or playback failure.
+- The clock is a nominal-rate estimate, not exact decoded PTS. Forward visual stepping stays native; backward stepping is still approximate.
+- TCO, shared themes, accepted dev08a layout and review behavior remain unchanged.
 
-- Increment the suite version without changing the installer AppId or installed executable names. TCO is unchanged.
+## TCE 2.0.0-dev08a — Review workflow polish
 
-## 1.0.0 — Initial production release (2026-12-08)
+- Timeline stretches across the preview; elapsed/total clock is centered below ticks on a fixed-height 20-DIP row.
+- TCE-only tooltip style with dynamic background and readable text, and actionable tooltips for controls (including disabled buttons).
+- Undo/Redo menus show the next action, matching button tooltips.
+- Manual order shows a dedicated grab handle at the left of each row without changing row height; other sort modes hide it.
+- Forward frame stepping (button/Period) uses VLC native next-frame after pause acknowledgement, separate from live scrubbing. Rapid requests are bounded and paced. Backward stepping (Comma) remains a seek approximation; clock continues to show reported VLC time. Older DLLs without the next-frame export use the previous approximate approach.
+- TCO and shared theme files are unchanged. No new session or render functionality.
 
-Application file and product version: `1.0.0.0`. This is the initial published release.
+## TCE 2.0.0-dev08 — Review workflow and queue management
 
-### TrailCam Organizer
+- Accept full, trimmed or split recordings; exclude recordings without deleting the media; reopen decisions and preserve draft markers.
+- Review marks and live accepted runtime, reviewed/pending counts and the 35–40 minute target.
+- Sort filenames and MP4 creation dates ascending/descending, or manually move selected recordings. Add/remove from queue; retain review state by source path.
+- Shared 100-action undo/redo for review, edit and queue operations.
+- Batch statistics and CSV export. Duration totals are based on playback-discovered durations, not an eager probe of every file.
+- Session persistence and compiling/exporting media remain disabled. TCO 2.0.0 and shared theme files are unchanged.
 
-- Parallel MP4 timestamp OCR with 1, 2, 4 or 8 workers, live progress and time estimates.
-- Configurable crop rectangle, threshold, OCR preview and reusable camera profiles.
-- Recursive scanning, sortable results, CSV export and operation logs.
-- Timestamp-based copying or renaming, optional source-named output subfolder and collision protection.
-- Persistent preferences and portable first-run defaults.
+## TCE 2.0.0-dev07b — Settings theme and stable layout
 
-### TrailCam Editor
+- Explicitly apply the shared window style and dynamic background/foreground resources to the derived Editor Settings window.
+- TCE-local button style keeps a constant border thickness on focus; color still indicates focus. Screen recording comparison showed a 2-pixel timeline shift and 1-pixel video shift when moving focus between an editing button and scrubber.
+- Retain dev07a pending-gap visualization, menu bar and enlarged scrubber. No changes to TCO or shared UI resources.
 
-- Embedded 64-bit VLC 3.x playback, timeline scrubbing, approximate frame stepping and keyboard shortcuts.
-- Non-destructive arrival/departure trimming, multiple gaps, configurable buffers and approval/exclusion queue.
-- `.tce` session persistence, recent sessions, recovery, source fingerprint checks and relinking.
-- Batch statistics, CSV reporting and local editing/compilation history.
-- Individual clip finalization with H.264 CPU or NVIDIA NVENC encoding (CPU fallback), plus unchanged copies for full clips.
-- Direct compilation using H.264, HEVC or AV1 NVENC; one to eight workers; selectable fades and bitrate.
-- Output verification, collision protection, cancellation and diagnostic logs; bounded short video-tail padding with warnings.
+## TCE 2.0.0-dev07a — timeline and menu polish
 
-### Installer and distribution
+- Preview the unfinished raw gap in light blue during scrubbing/playback; confirmed omitted footage stays red.
+- Enlarge the scrubber rectangle by 2 DIP in both directions, with matching timeline geometry.
+- Restore theme-aware File/Edit/Reports/Help menus, working Undo/Redo, Dark mode, keyboard shortcuts, About and Exit. Session/report features remain disabled until implemented.
+- TCO remains 2.0.0.
 
-- Native x64 Inno Setup 7 installer for either application or both.
-- Optional desktop shortcuts and `.tce` file association registration.
-- Start menu and Installed Apps registration, dependency location advisories and standard uninstall.
-- User preferences and history remain outside the application directory.
-- MIT license for original project software; separately installed third-party dependencies.
+## TCE 2.0.0-dev07 — Editing foundation
 
-### Validation and limitations
+- Restored v1.x buffered Arrival/Departure and multiple internal gap edits.
+- Color-coded timeline and live retained/omitted durations, gap selector, reset, 100-step undo/redo.
+- In-memory draft protection; TCO stays at 2.0.0.
 
-- Full install, upgrade, uninstall, reinstall, file association and preference preservation verified on the development workstation.
-- Independent TCO-only and TCE-only installs and missing-dependency behavior verified on a second Windows computer.
-- Direct compilation currently requires NVIDIA NVENC; automatic animal detection is not included.
-- Full processing on the second computer and a fresh OS validation remain outstanding.
+## TCE 2.0.0-dev06a — live scrubbing and centered queue
+
+- Ported the v1.x muted live seek, pause acknowledgement and final seek correction workflow to WPF.
+- Coalesced live requests at a 50 ms interval; centered recording selection using logical item scrolling.
+- TCO remains 2.0.0.
+
+## TCE 2.0.0-dev06 — playback foundation
+
+- New shared-theme WPF editor layout with compact, resizable queue and native VLC 3.x playback.
+- MP4 queue, transport, timeline, dependency preferences and About.
+- Editing/compilation controls reserved for subsequent builds; TCO remains 2.0.0.
+
+
+## TCO 2.0.0 — 2026-12-26
+- Selecting a saved camera profile now loads its settings immediately in the Settings dialog; Save commits the choice and title, Cancel leaves the previous settings intact. Preserve custom crops and profile names during programmatic list refresh and startup.
+- Show the active camera profile (or Custom settings) in the main window title, updated on startup and after saved settings changes.
+- Add a theme-aware About TCO footer link and dialog with version, project credits, MIT license and dependency acknowledgements before publication.
+- Promote the accepted dev05c Organizer to 2.0.0; update TCO version metadata and window labels. TCE and shared suite development version remain dev05c.
+- Windows dev05c acceptance: 73/73 AVI scans in 9 seconds; 73/73 recovered MP4 copies in 20 seconds, no skips or failures, with a widened user-configured OCR crop.
+- No processing or settings behavior changes. Existing settings location and camera profiles are retained; triple-digit temperature calibration remains to be checked with a real sample.
+- Release build and smoke test are to be completed on Windows.
+
+## 2.0.0-dev05c
+- Make supported malformed AVI recovery automatic for Settings calibration, scans and copy. Remove the recovery checkbox and camera-profile flag; ignore legacy JSON properties.
+- Bypass AVI inspection for MP4. For ordinary AVI, inspect only the header; allocate recovery scratch and check FFmpeg/FFprobe only on positive signature match.
+- Keep existing recovery verification, 25/30 fps handling, source protection and no-overwrite behavior. OCR-only normal scans no longer require FFprobe globally.
+- Add compatibility, bypass and automatic-recovery fixture checks.
+- User-validated dev05b on Windows: 73/73 successful scans in 9 seconds and 73/73 recovered MP4 copies in 20 seconds. dev05c subsequently passed the 73-file AVI acceptance test on Windows.
+
+## 2.0.0-dev05b
+
+- Recognize the observed 25 fps camera variant as well as 30 fps; use declared frame rate and verify FFprobe nominal rate.
+- Automatically reload selected AVI when recovery checkbox is clicked or loaded profile changes recovery preference; retry last attempted file, clear stale images.
+- Seven supplied AVI fixtures independently remuxed, fully decoded and OCR-tested; five newly supported at 25 fps.
+- Full-decode optional fixture check; Windows build/runtime validation pending.
+
+## 2.0.0-dev05a
+
+- Fix Settings first-frame preview reading stale recovery preference and FFprobe path. Use current controls before Save.
+- Label successfully recovered calibration frames; show disabled/unsupported AVI diagnostics on failures.
+- Preserve recovery recognition and non-overwrite safeguards.
+- Windows dev05: 68/73 recovery + OCR successes; add fixture checks and inspect the five unmatched files separately.
+
+## 2.0.0-dev05
+
+- Independent opt-in malformed-AVI recovery: C# RIFF parsing, H.264/PCM stream extraction, FFmpeg remux and FFprobe verification.
+- Temporary recovery for OCR and preview, timestamp-named MP4 copy with no overwrite, originals retained; recovered rows skipped for rename/move.
+- Per-camera profile setting, recovery notes and operation log results.
+- Independent sample extraction/remux validated by decoded stream hashes; Windows C# build and fixture tests pending.
+
+## 2.0.0-dev04a
+
+- Confirmed dev04: December 333 copies, November 753/753 OCR and 753 existing-target skips, scan cancellation.
+- Shared green slim scrollbars, themed application confirmation windows and best-effort native title bars.
+- Live elapsed/ETA for scan and operations; removed redundant home-screen dependency button, keep validation and tool-version tooltip.
+- Batch UI progress, use cached enumeration snapshots, optimize ordinary copy buffering/writeback while retaining move verification and non-overwrite protections.
+- Windows build and performance testing pending.
+
+## 2.0.0-dev04
+
+- Standard AVI discovery and extension-preserving proposed filenames.
+- Destination and source-named subfolder preferences; explicit copy, rename and move confirmation.
+- Staged non-overwriting copies; SHA-256 verification before source removal for moves; collision and stale-source guards.
+- Per-row operation and target, cancel support, separate flushed CSV operation logs, Explorer/log shortcuts.
+- Additional disposable-file regression tests; Windows compile and runtime validation pending.
+
+## 2.0.0-dev03b
+
+- Restore all six legacy timestamp sources, accurate source/raw/notes, combined dependency testing and cancellation-aware fallback.
+- Align embedded metadata priority, As stored conversion and explicit timezone requirements with private 1.x; preserve existing UTC mode and enum values.
+- Restore variable-width custom format tokens and literal T while preserving the default OCR parser.
+- Add copyable, resizable four-source comparison report and mark all duplicate proposed names; export legacy private 1.x CSV schema.
+- No AVI recovery, renaming or copying.
+
+## 2.0.0-dev03a (R1)
+
+- Correct duplicate local variable name in the test project; no application code changes.
+
+- Persist Settings window size, position and maximized state independently of the main TCO window.
+- Save dialog geometry on normal close, Save or Cancel without committing cancelled profile/camera changes.
+- No timestamp processing changes.
+
+## 2.0.0-dev03
+
+- Dedicated TCO Settings window with camera profiles, paths and editable OCR format.
+- Load a test frame, drag/move/resize crop, preview enhanced OCR image and compare metadata timestamps.
+- Add selected timestamp source (overlay OCR or FFprobe creation_time) and local/UTC/fixed-offset conversion.
+- Preserve dev02a default OCR behavior, settings, and scan-only safety.
+- Add metadata, format, crop geometry and profile checks.
+
+## 2.0.0-dev02a
+
+- Theme the Workers dropdown face and popup with shared WPF controls, including disabled and keyboard focus states.
+- Restore interactive, persistent Auto-scroll (on by default); throttle live scrolling and follow the final sorted results when enabled.
+- Keep OCR processing unchanged. Confirmed dev02 scan: 753/753 recognized, zero failures in 71 seconds on the user’s system.
+
+## 2.0.0-dev02
+
+- Port TCO first-frame FFmpeg crop/threshold and Tesseract OCR with strict date/time parsing.
+- Add bounded 1/2/4/8-worker scanning, recursive case-insensitive MP4 discovery, progress and cancellation.
+- Add editable source, executable locations, crop parameters and threshold; persist in 2.x settings.
+- Test tool versions and English language data, review scan results, export legacy-compatible UTF-8 CSV.
+- Keep source recordings untouched. TCE remains the dev01a foundation.
+- Add parser, process, batch, settings and CSV regression checks.
+
+## 2.0.0-dev01a
+
+- Persist independent window size, position and maximized state for TCO and TCE.
+- Keep existing dev01 theme settings; no Ctrl+close trick required.
+- Validate saved geometry and fall back to centered placement if the title area is outside the virtual desktop.
+- Add regression checks for geometry and compatibility.
+
+## 2.0.0-dev01
+
+- Establish the separate C# / WPF development solution and five projects.
+- Preserve original application icons and separate executable names.
+- Share dependency discovery and light/dark styles across both applications.
+- Persist theme choices in isolated version 2 development settings.
+- Add console regression checks for settings and advisory discovery.
+- No OCR, playback, compilation, migration or public installer yet.
+

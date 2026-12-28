@@ -1,295 +1,196 @@
-# TrailCam Editor (TCE) — user guide
+# TrailCam Editor (TCE) — 2.0 user guide
 
 [Home](../README.md) · [Installation](Installation.md) · [Dependencies](../DEPENDENCIES.md) · [Organizer guide](TCO-User-Guide.md)
 
-TCE is a manual, non-destructive editor for reviewing trail camera footage. Edit plans and session files reference originals; TCE never intentionally writes edited video data into the original files. Keep the originals available and backed up.
+TCE is a manual, non-destructive video editor designed for reviewing trail camera recordings. It stores edit decisions separately and never intentionally writes edited video data into the originals. Keep originals and session files backed up.
 
-[Watch the TrailCam Editor demonstration (2:12, MP4)](https://www.spryguy.com/public/TCE-Demonstration.mp4)
+## 1. Configure tools and select recordings
 
-To keep this page open, Ctrl+click the demo or use the middle mouse button. On macOS, use Command+click.
+Open **Settings...**. Use the installed 64-bit VLC 3.x library, FFmpeg and FFprobe, or browse to compatible custom paths. **Test dependencies** confirms tools and their details; **Use bundled tools** resets the fields to the available suite tools. Save settings.
 
-## Dark Mode
+![Editor settings](Screenshots/TCE-25-Settings.png)
 
-Choose **Edit > Dark Mode** to switch immediately. Select it again to return to Light Mode. The editor remembers the setting for your Windows account. Opening a different session leaves the theme unchanged.
+![Dependency test](Screenshots/TCE-26-DependencyTest.png)
 
-The queue uses green for full approvals, amber for edited approvals, red for exclusions and neutral text for pending recordings. The selected row keeps a colored stripe. Green timeline sections are retained and red sections are omitted. Changing themes leaves the preview colors, edit points and exported video unchanged.
+Click **Select recordings...** to select MP4 files. Organizer's timestamp filenames work especially well for the chronological workflow. Choose **Output folder...** for later exports. Preview footage in the embedded VLC player; click/drag the timeline to scrub.
 
-Windows high contrast takes priority. File and folder pickers may follow Windows appearance settings.
+![Main Editor window with embedded preview and queue](Screenshots/TCE-01-Main.png)
 
-![TrailCam Editor in Dark Mode showing a doe and spotted fawn at the birdbath, two retained segments and a manually arranged queue](Screenshots/TCE-24-DarkMain-1.0.5.png)
+Use one-second seek controls, Play/Pause and frame-step buttons. Previous-frame preview uses FFmpeg/FFprobe; forward uses VLC unless the indexed preview is active. Playing or scrubbing hands control back to VLC. The initial preview anchor and VLC clock handoff may be approximate.
 
-## 1. Configure dependencies and load recordings
+## 2. Trim and split with edit markers
 
-A green check beside **VLC folder...** means VLC initialized. A green check beside **FFmpeg folder...** means both executables were found; runtime capabilities are checked later. If either is missing, browse to its installation folder. See [Dependencies](../DEPENDENCIES.md).
+Select a buffer between 0 and 5 seconds. TCE retains that margin around activity and either side of gaps.
 
-Click **Select files...** and choose supported MP4 recordings. You can mix camera filenames, descriptive names and timestamped filenames in the same session. Use Shift+click for a range or Ctrl+click for individual files. Choose a separate **Output folder...** for individual clip exports.
+- **Arrival (A):** mark the start of activity, retaining the preceding buffer.
+- **Departure (D):** mark the end of activity, retaining the following buffer.
+- **Gap start (I)** / **Gap end (O):** mark an uninteresting interval inside the kept footage.
+- **New gap (G):** begin another gap or discard an unfinished gap start. Select an existing gap in the selector to adjust its marks; **Remove gap** removes it.
+- **Reset changes (R):** clear the current recording's edit marks.
 
-### Sort the batch queue
+![Trimmed recording and retained timeline](Screenshots/TCE-02-Trim.png)
 
-Use the buttons above the queue. The highlighted button shows the active mode. A triangle points up for ascending order and down for descending order.
+Green timeline segments are kept; red segments are omitted; light blue shows an unfinished gap. Cyan/amber markers identify raw boundaries. Short gaps may not remove anything once the buffer is applied. Multiple gaps split one recording into multiple retained intervals.
 
-| Button | When switching to this mode | Click again |
-| --- | --- | --- |
-| **A** | Filename, A to Z | Toggle between Z to A and A to Z |
-| **Calendar** | Oldest first | Toggle between newest first and oldest first |
-| **Manual** (circle with a slash) | Keep the current order and show drag grips | Stay in Manual mode |
+![Recording split into retained intervals](Screenshots/TCE-03-Split.png)
 
-A new queue starts in **A to Z** order, so clicking **A** immediately switches to **Z to A**. For recordings named by TrailCam Organizer, **A to Z** follows the timestamp printed on the footage.
+Use **Undo** / **Redo** (up to 100 actions) for review, edit and queue changes. The button/menu tooltip identifies the next operation. History is session-local, not stored in the saved `.tce` file.
 
-The calendar uses the MP4 creation time and falls back to the file’s last modified time. Filenames break ties. Processing a file can make these dates differ from the camera timestamp. Click the active calendar again to reverse the queue without rescanning the files.
+![Undo and redo controls](Screenshots/TCE-19-UndoRedo.png)
 
-![Calendar selected with a down arrow and the tooltip “Newest first. Click for oldest first.”](Screenshots/TCE-21-QueueSorting-1.0.5.png)
+![Descriptive undo tooltip](Screenshots/TCE-20-UndoTooltip.png)
 
-Use **+** to add recordings. TCE skips duplicate paths and keeps existing edits. Added recordings follow the active sort direction or go to the end in Manual mode.
+## 3. Review and organize the queue
 
-### Move recordings manually
+Click **Accept & next (Enter)** to approve the currently retained segments or **Exclude & next (X)** to omit the current recording without deleting it. **Reopen recording** returns the decision to pending while preserving its draft marks. Complete the review of all recordings, with at least one approved, before exporting or compiling.
 
-1. Click the **circle with a slash** to switch to Manual mode.
-2. Select one or more rows. Drag across **filenames** to select a range, or use Ctrl+click to select separate rows.
-3. Drag a selected row by the **grip on its left edge** to move the group. Press **Esc** during the drag to cancel. For smaller moves, use the up and down buttons or press **Alt+Up** or **Alt+Down** with the queue focused.
+![Reviewed queue](Screenshots/TCE-04-ReviewedQueue.png)
 
-![Manual order with grips on the left and rows 4, 6 and 9 selected](Screenshots/TCE-22-ManualOrdering-1.0.5.png)
+Queue sorting supports name A–Z/Z–A, date oldest/newest and manual order. Date sort uses embedded MP4 creation time when available, falling back to file modification time. Manual order is stored in the session and used for compilation.
 
-The example shows rows 4, 6 and 9 selected. Dragging a selected grip moves the three recordings together in their existing relative order. The active recording, selection and review decisions follow the files when the queue changes. Use **Ctrl+Z** to undo a move or sort.
+![Queue sorting choices](Screenshots/TCE-21-QueueSorting.png)
 
-### Read a long filename
+Use Ctrl/Shift-click for multi-selection, **+** to add unique files, **−** to remove selected queue entries (not source files) and Undo to restore the removal.
 
-Hover over a filename to see its full name, extension and review status without changing the active recording. Here, row 4 stays selected while the tooltip shows the pending recording on row 10.
+![Multi-selection](Screenshots/TCE-17-MultiSelect.png)
 
-![Row 10 tooltip wrapping the full MP4 filename above the Pending status](Screenshots/TCE-23-QueueTooltip-1.0.5.png)
+![Bulk queue removal confirmation](Screenshots/TCE-18-BulkRemove.png)
 
-Hover over a grip for dragging instructions or the empty space below the last recording for selection help.
+With **Manual order** selected, move selected rows with the drag grip, arrow buttons or Alt+Up/Down. In other sort modes the manual drag controls are unavailable.
 
-### Select and remove recordings
+![Manual ordering](Screenshots/TCE-22-ManualOrdering.png)
 
-| Gesture in the batch queue | Result |
+Hover over a queue row for the full path and decision/history details. A historical `[H]` marker identifies a prior source match based on filename, size and last-write time (not a content hash). This is a review aid, not an instruction to automatically exclude it.
+
+![Queue tooltip](Screenshots/TCE-23-QueueTooltip.png)
+
+Click **Batch statistics...** for reviewed counts, approved runtime, omitted footage, review time and historical finalization data; **Reports → Export batch CSV...** exports statistics. Version 2.0 has no imposed 35–40 minute runtime target.
+
+![Batch statistics](Screenshots/TCE-05-Statistics.png)
+
+## 4. Save or resume a session
+
+Choose **File → Save session** (Ctrl+S) to create a `.tce` file; **Save session as...** creates a separate copy. Reopen with **File → Open session...**, **Recent sessions**, or double-click a registered `.tce` file.
+
+A session stores source paths and fingerprints (size and last-write time), exact queue order, edit marks, review decisions, selected recording, playhead and relevant settings. It does not embed source video. Versions 1–4 can be read; the compatible writer uses formats 2–4 as needed. Upgraded/overwritten session backups are retained in a sibling `Backups` folder when required. Older clients may not understand newer format features; keep originals and backups.
+
+If files have moved, relink to a directory with matching original files. Changed or missing originals are not silently accepted. When a saved source's video endpoint differs from container duration, validated compatible plans can be adjusted; inspect the report and any conflicting explicit markers.
+
+TCE prompts before discarding dirty changes. A periodic local crash-recovery snapshot is available while editing if the instance holds the recovery lock. Recover as an untitled session, discard, or leave the snapshot untouched. Save manually as well.
+
+## 5. Export individual clips (optional)
+
+After completing review, choose **Export individual clips...**. Pick a separate existing output folder, encoder, worker count (1/2/4) and source/preset/custom video bitrate.
+
+![Individual clip export options](Screenshots/TCE-31-ExportIndividualClips.png)
+
+- Full approved recordings are copied byte-for-byte.
+- Trimmed/split retained intervals are encoded separately as H.264, retaining source dimensions and frame timing; existing audio is encoded as AAC 64 kbps.
+- Choose **NVENC + CPU fallback** or **CPU only**. Excluded clips produce no output.
+- Existing output names are never overwritten. Verify sufficient staging space.
+
+Individual export is useful when sharing clips or passing them to a separate editor. It is not necessary before direct compilation.
+
+## 6. Compile a finished video
+
+After review choose **Compile video...**. Select a new MP4 filename separate from the originals. Direct compilation uses approved source intervals in the chosen queue order.
+
+![Compilation settings with codec, encoder, decode and verification controls](Screenshots/TCE-06-CompileOptions.png)
+
+| Setting | Choices and purpose |
 | --- | --- |
-| Click a row | Load that recording for editing |
-| Drag across filenames | Select a continuous range |
-| Ctrl+click | Add or remove an individual row from the selection |
-| Shift+click | Extend the selection from the anchor to the clicked row |
-| Ctrl+A | Select all recordings while the queue has focus |
+| Video codec | H.264/AVC, H.265/HEVC or AV1 |
+| Encoder | NVIDIA NVENC with compatible hardware/driver or CPU software encoding |
+| Target bitrate | Mbps; per-codec targets determine estimated output size, not an exact byte count |
+| Parallel workers | 1–8; more workers can increase resource usage or contention |
+| NVENC preset | P5 Balanced or P7 Quality |
+| Audio channels | Mono or stereo AAC 192 kbps |
+| Decode mode | For NVENC: CPU or CUDA with CPU decode fallback |
+| Opening/closing fades | Optional transitions from/to black |
+| Fade between dates | Available for date-based sorting or timestamp-named files in filename order; disabled in Manual order and filename sorting with unmatched names |
+| Fade audio with video | Applies matching audio fades to selected video transitions |
+| Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds (shortened where necessary) |
+| Full decode verification | Optional full output audio/video decoding before publication |
+| NVIDIA CUDA verification | Optional GPU-backed verification; retries with CPU if CUDA fails |
 
-Click row 7, then hold **Ctrl** and click rows 1, 2 and 4. The heading shows **4 selected**. The `>` marker on row 7 identifies the active recording. Editing buttons and shortcuts affect only that recording.
+NVENC requires an encoder that supports the chosen codec; CUDA decode/verification fallback does not guarantee that an unavailable NVENC encoder will work. Select CPU encoding or a supported codec if necessary. Start with a modest worker count and benchmark your hardware.
 
-![Batch queue with rows 1, 2, 4 and 7 selected and row 7 active](Screenshots/TCE-17-MultiSelect-1.0.4.png)
+Output is normalized to 1920×1080, 29.97 fps (30000/1001), YUV 4:2:0, and 48 kHz AAC audio. Aspect ratio is preserved via scaling/padding; silence is inserted where audio is absent. Stereo output cannot create true stereo from a mono recording. Staged normalized segments are joined by video stream copy and continuous AAC encoding.
 
-Press **−** to review the selection. The dialog counts the edited clip (row 2) and the full clip (row 7) as **Approved**. Row 4 is **Excluded** and row 1 is **Pending**.
+![Encoding progress and live timing](Screenshots/TCE-07-Compiling.png)
 
-![Remove recordings dialog showing two approved, one excluded and one pending, with No focused](Screenshots/TCE-18-BulkRemove-1.0.4.png)
+![Joining stage](Screenshots/TCE-27-Joining.png)
 
-**No** is the default and keeps the queue unchanged. **Yes** removes the selected recordings and their editing plans from the session. **Undo cannot restore removed recordings.** Originals and exported videos stay on disk. To keep a recording in the queue but omit it from output, use **Exclude** instead.
+Keep adequate additional space for staging. TCE reports stage progress, elapsed time, media speed and estimated remaining time where available. Click Cancel to stop work; failed/canceled verification does not publish a final MP4. Diagnostic staging may remain following a failure; review the reports before deleting it.
 
-If the active recording is removed, the editor opens the next remaining recording or the last remaining one. Removing every recording starts an empty untitled session and discards unsaved edits. Save a copy first if you want to preserve those edits. The previously saved session file remains on disk.
+### Full decode verification and final output
 
-Starting with TCE 1.0.1, FFprobe checks for recordings whose container duration extends more than 250 ms beyond available video. When metadata supports a safe correction, the timeline ends at the actual video endpoint; compatible approvals are preserved. Explicit editing markers beyond that endpoint require review. Automatic changes made during review are logged in `%LOCALAPPDATA%\TrailCamEditor\DurationAdjustments.log`. Save the session to retain corrections.
+The application validates source fingerprints, output streams, frame counts and timing. Full decode verification additionally reads the actual compiled audio/video streams. The separate CUDA verification option can retry with CPU. Full decode success is not a guarantee of visual quality; review your finished video.
 
-## 2. Trim and split
+![CUDA verification progress](Screenshots/TCE-28-CUDAVerification.png)
 
-Set the activity **Buffer** (0–5 seconds, factory default 2). Starting in TCE 1.0.3, the last successfully selected value becomes the default for new and untouched pending clips and is remembered across sessions and restarts. Previously edited, approved or excluded clips keep their own saved buffer; revisiting them does not change the global preference. Visiting an untouched clip can update its saved plan to the current default and mark the session as changed. Save the session as usual. Navigate with the timeline, the one-second seek buttons or approximate frame-step controls. Pause to inspect the frame before marking.
+![Verification completion summary](Screenshots/TCE-29-VerificationComplete.png)
 
-- **Arrival (A):** set where activity begins; keep the selected buffer before it.
-- **Departure (D):** set where activity ends; retain the selected buffer after it.
-- **Gap start (I)** and **Gap end (O):** mark an unwanted interval between activity. The buffer is kept on either side; very short gaps may not remove any footage.
-- **New gap (G):** begin another gap; select an existing gap to change its boundaries or use **Remove gap**. **Reset changes** restores the full recording.
+![Completed compilation report](Screenshots/TCE-08-CompileComplete.png)
 
-![Nighttime deer recording with a trimmed timeline](Screenshots/TCE-02-Trim.png)
+Reports separate encoding, joining and verification time, small duration adjustments and larger duration warnings. Review warnings and original edit markers where appropriate. Output cannot overwrite existing files. Newly encoded MP4s include suite provenance (title, creation comment and encoding tool metadata); full copies do not alter source bytes or metadata.
 
-Green timeline regions are retained; the darker regions are omitted. The colored markers identify boundaries. Multiple gaps allow one source clip to yield several retained intervals.
+![MP4 output metadata in Windows](Screenshots/TCE-30-OutputMetadata.png)
 
-![Split recording with an internal omitted interval](Screenshots/TCE-03-Split.png)
+## 7. Compilation history and reports
 
-### Undo and redo
+Use **Reports → Compilation history...** to browse successful, canceled and failed attempts. Choose **All sessions** to view grouped sessions, then **View attempts** (or double-click) to drill into a selected group. **Back to all sessions** returns to that list. **Current session** filters by the open session's full pathname.
 
-Press **Ctrl+Z** to undo the last action, even if you have moved to another recording. Press **Ctrl+Y** or **Ctrl+Shift+Z** to redo it. The **Edit** menu names both actions. In the screenshot, **Undo Mark Departure** removes the last departure mark. **Redo Manual Order** would switch the queue back to Manual mode.
+![Compilation history attempt detail](Screenshots/TCE-10-CompileHistory.png)
 
-![Edit menu showing Undo Mark Departure and Redo Manual Order](Screenshots/TCE-19-UndoRedo-1.0.5.png)
+![Grouped all-sessions history](Screenshots/TCE-11-AllSessions.png)
 
-Hover over **Undo** or **Redo** beside **Remove gap** to see the action and shortcut.
+Select an attempt to view the summary, encoding options, decode mode, workers, output and timings as available. Open logs/output, view the summary, play a completed output or open the snapshot location as applicable. Moving/renaming a session may prevent an exact pathname match. Known legacy logs and snapshots can be read without rewriting them.
 
-![Undo button beside Remove gap with the tooltip Undo Mark Departure (Ctrl+Z)](Screenshots/TCE-20-UndoTooltip-1.0.5.png)
+Reports also include batch statistics, CSV, last compilation report, last finalization report and folder shortcuts. Logs and history live under `%LOCALAPPDATA%\TrailCamSuite\TCE` plus discoverable older data roots. Logs may contain personal paths; inspect before sharing.
 
-#### Turn a departure into a gap
+## 8. Light and dark themes
 
-Suppose you press **D** when a doe leaves the frame. A little later, she returns with her fawns. You want to keep both visits.
+Theme, window placement and preferences persist per user.
 
-1. Check that **Edit** shows **Undo Mark Departure** and press **Ctrl+Z** to remove the departure mark.
-2. Return to the moment the doe left. If you already have a gap selected, press **G** for **New gap** so you keep the existing one.
-3. Press **I** for **Gap start**. Move to the moment the doe returns and press **O** for **Gap end**.
-4. Check the timeline. Both visits should be green. The buffer keeps a little footage on each side of the gap. If the pause is short, reduce the buffer to trim more of it.
+![Dark Editor main window](Screenshots/TCE-12-DarkMain.png)
 
-Starting the new gap clears Redo. If you only need to move a departure, go to the new position and press **D** again.
+![Dark compilation settings](Screenshots/TCE-13-DarkCompile.png)
 
-TCE keeps up to **100 actions** across the open session. These include arrival and departure marks, gap changes, resets, buffer adjustments, approvals, exclusions, reopening a recording, sorts and manual moves.
+![Dark compilation progress](Screenshots/TCE-15-DarkCompiling.png)
 
-- Saving keeps the current history available. Starting, opening or recovering a session clears it. The saved file contains your edits and queue order.
-- Adding or removing recordings clears Redo and prior queue-order changes from the history. You can still undo edits to remaining clips. Adding and removing files cannot be undone.
-
-## 3. Review the queue
-
-Use **Accept & next** to approve the current plan, or **Exclude & next** to omit the recording from output. Both advance to the next recording when available. Exclusion never deletes the source. **Undo approval** reopens the active recording as pending and preserves its draft plan. Use it when you want to revisit that recording regardless of which action came last.
-
-![Reviewed queue with mixed decisions](Screenshots/TCE-04-ReviewedQueue.png)
-
-| Queue marker | Meaning |
-| --- | --- |
-| `o` | Pending |
-| `+` | Approved full recording |
-| `~` | Approved edited recording |
-| `X` | Excluded |
-| `[H]` | Filename, size and last-write time match prior history (not a content hash) |
-
-Review all files before finalizing or compiling. **Batch statistics** reports approvals, retained runtime, omitted footage, review time and historical finalization figures. The 35–40-minute target is a reference, not an enforced output limit.
-
-![Batch statistics example](Screenshots/TCE-05-Statistics.png)
-
-## 4. Save and resume sessions
-
-Press **Ctrl+S** or choose **File > Save session** to update the current `.tce` file. Untitled and recovered sessions need a filename. **File > Save session as...** (**Ctrl+Shift+S**) lets you save a separate copy. An asterisk in the title bar indicates unsaved changes.
-
-Use **Open session**, recent sessions or a registered `.tce` file to resume. TCE restores the exact queue order, sort mode and direction, editing decisions and relevant settings. Keep the original footage available. TCE checks file sizes and last-write times. If files move, relink them to matching originals before resuming.
-
-### Session compatibility
-
-TCE 1.0.6 uses the same session formats as 1.0.5 and reads formats 1 through 4. A new file uses the lowest format that can store your queue order.
-
-| Queue order | New file format | Opens in TCE 1.0.4 |
-| --- | --- | --- |
-| Filename A to Z | 2 | Yes |
-| Oldest first or Manual | 3 | No |
-| Filename Z to A or newest first | 4 | No |
-
-When an in-place save upgrades a session to format 3 or 4, TCE first backs up the last saved version beside the original. For example, upgrading a format 2 file named `June.tce` creates `June-v2-backup.tce`. If that name already exists, TCE adds a number. Your work continues in `June.tce`. Later saves keep the upgraded format even if you change the sort back.
-
-If TCE cannot create the backup or detects an external change to the session, it stops the save. Use **Save session as...** with a fresh name. To make a copy for 1.0.4, switch to **Filename A to Z** first and save under a new name.
-
-Unsaved changes are periodically snapshotted for recovery while a session is active. If TCE detects a recovery snapshot at startup, it can offer recovery or discard; recovery does not overwrite the named project. Save manually as well. Only one instance can own the recovery lock. Local successful-run history warns about previously reviewed sources without automatically skipping them.
-
-## Choosing an export method
-
-| What you want | Command | Filename requirement |
-| --- | --- | --- |
-| Trim a screen recording or export individual clips | **Finalize batch** | The MP4 can keep its original name. |
-| Combine approved segments in queue order with optional fades | **Compile video** | Any supported MP4 filename works. Different folders can contain clips with the same name. |
-
-For example, the demonstration above was trimmed in TrailCam Editor. To remove a recording overlay at either end, set **Buffer** to **0 s**, mark the first and last moments to keep with **A** and **D**, then press **Enter** to approve the clip. Choose a separate output folder and select **Finalize batch**. Restore your usual buffer afterward because the editor remembers it.
-
-## 5. Finalize individual clips (optional)
-
-Choose an output folder separate from the sources. Select **NVENC + CPU fallback** or **CPU only**, worker count (1, 2 or 4) and match-source, fixed or custom bitrate. Click **Finalize batch** after reviewing all recordings.
-
-Full approved recordings are copied unchanged. Trimmed or split segments are encoded as H.264 using the selected encoder; existing output names are never overwritten. Excluded recordings produce no files. Edited clips get descriptive suffixes. Finalization is useful for sharing individual recordings or using a separate video editor. It is **not** required before direct compilation.
-
-## 6. Compile one finished video
-
-After approving or excluding each recording, choose **Compile video...**. TCE works down the visible queue, skips excluded recordings and keeps each recording’s retained segments in playback order. You can mix timestamped recordings with files such as `Garden visit.mp4` and `Fawn's return (trimmed).mp4`. Different source files may share a timestamp or filename. Each source path can appear only once.
-
-Choose a new `.mp4` file in an existing folder separate from the original recordings. When all approved recordings have known dates, TCE suggests a single date or the earliest and latest dates. Calendar order uses local calendar days. Filename and Manual order use dates from valid timestamped names. If any approved date is unknown, a saved session such as `Summer Highlights.tce` suggests `Summer Highlights.mp4`. An untitled session suggests `TrailCamCompilation.mp4`. You can edit the suggestion.
-
-![AV1 compilation settings with three workers and CUDA decoding](Screenshots/TCE-13-DarkCompile-1.0.4.png)
-
-| Option | Behavior |
-| --- | --- |
-| H.264 / HEVC / AV1 | Selected NVIDIA NVENC encoder; requires compatible GPU and driver |
-| Default video bitrate | 6 / 4 / 3 Mbps respectively (average targets, not exact output sizes) |
-| Workers | 1–8, default 4; lower counts may improve efficiency or leave more CPU resources available |
-| Audio channels | Mono (1 channel) or Stereo (2 channels); mono is the factory default |
-| NVENC preset | P5 (Balanced, factory default) or P7 (Maximum Quality); actual quality and speed depend on footage and hardware |
-| CUDA hardware decoding (CPU fallback) | Optional NVIDIA hardware decoding; retries with CPU decoding if the CUDA attempt fails. Initially disabled. NVENC video encoding remains required. |
-| Opening / closing fades | Optional fade from / to black |
-| [Between-date transitions](#fades-between-recording-dates) | Fade through black when adjacent approved recordings have different dates |
-| Matching audio fades | Apply audio fades to selected video transitions |
-| Fade duration | 0.5, 1, 1.5, 2, 3 or 5 seconds per side; shortened for very short segments |
-
-### Fades between recording dates
-
-**Fade through black between recording dates** applies only when the day changes from one approved recording to the next. Excluded recordings do not affect this decision. Gaps within one recording never trigger a date fade.
-
-| Queue order | When date fades are available |
-| --- | --- |
-| Calendar, oldest or newest first | TCE uses the MP4 creation time for each approved clip, falling back to the file’s last modified time. It groups the timestamps by day in your local time zone. Each approved clip needs a usable date. |
-| Filename, A to Z or Z to A | Every approved filename must contain a valid date and time in the exact format `YYYY-MM-DD_HH-MM-SS.mp4`. Matching timestamps are allowed. |
-| Manual | Date fades are off, even when the filenames contain dates. |
-
-For example, if two July 15 clips are followed by a July 16 clip, only the second join fades. Reversing the queue moves that fade to the first join. If a camera’s visible timestamp differs from the file metadata, use filename order with recordings named by TrailCam Organizer to follow the camera date.
-
-When date fades are unavailable, TCE clears and disables the checkbox for that compile. The note in the dialog explains why. Opening, closing and matching audio fades remain available. TCE restores your date-fade preference the next time the queue qualifies.
-
-### Encoding and output
-
-Compilation preferences are remembered, including CUDA decoding, audio channels and the NVENC preset. Output is 1920 × 1080, 29.97 fps, 8-bit YUV 4:2:0, with mono or stereo AAC at 48 kHz / 192 kbps. Clips are scaled and padded to fit without stretching. Audio is normalized to the selected channel layout, and missing audio is replaced by silence. Stereo output does not create genuine stereo information from a mono source. Temporary normalized segments are joined by video stream copy, with a continuous AAC audio encode. No separately finalized clips are needed.
-
-CUDA decoding can reduce CPU load. More workers do not necessarily improve performance; start with a modest count and benchmark on your system. On the development workstation (Intel Core i7-10700K and NVIDIA GeForce RTX 4070 SUPER), three CUDA workers gave the fastest tested short-session compilation, while one worker used less CPU in observed snapshots and was suitable for background processing. This is not a universal recommendation for all hardware.
-
-![Active compilation with a blue progress bar](Screenshots/TCE-15-DarkCompiling-1.0.4.png)
-
-The application checks source fingerprints, stream metadata and output frame counts before publishing. Small discrepancies between the VLC/container duration and actual video duration may be handled with a short last-frame hold (up to approximately 250 ms before frame rounding) and logged. Since TCE 1.0.1, compatible older plans can also be shortened automatically during compilation preflight; corrections are logged in `duration-warnings.txt` and applied to the live session after successful compilation.
-
-Explicit markers beyond the available footage or ambiguous metadata still require manual review. Save the corrected session. Direct compilation requires an NVENC-capable FFmpeg build and supported hardware. CUDA fallback is for decoding only; there is no automatic CPU video encoding or codec fallback for direct compilation.
-
-![Successful TCE 1.0.2 compilation report](Screenshots/TCE-08-CompileComplete.png)
-
-Production example: 78 retained segments, five excluded recordings, AV1 at 5 Mbps, P5, three workers, CUDA decoding and mono audio. The 27:22.975 video compiled in 2:39.359, with a reported output size of 1.106849 GB (10.31× real time) and zero CUDA retries or CPU fallbacks. Actual speed and size depend on the inputs and hardware.
-
-## 7. Cancellation, logs and storage
-
-Compilation and individual finalization use temporary staging folders in the destination location. Allow extra free disk space for temporary files and the final output. Cancel before publication; temporary files from canceled jobs are removed when possible. Failures can retain staging files for diagnosis. If individual finalization fails during publication, some new clips may already have been published; consult the report. Existing files are not overwritten by normal output publication.
-
-Use the Reports menu to inspect compilation/finalization reports, export batch statistics or open log/history folders as appropriate. Logs and history are local under `%LOCALAPPDATA%\TrailCamEditor` and can include personal source/output paths. Review before sharing.
-
-### Compilation history (TCE 1.0.3 and later)
-
-Select **Reports > Compilation history...**. Choose **All sessions** to browse the catalog, even without a loaded session, or **Current session** to see only attempts for the loaded saved session. The global view displays one row per recorded session path, including the latest attempt, its status, the total number of attempts (including canceled and failed runs), and the last successful compilation. A canceled latest attempt does not hide an earlier success.
-
-![All sessions with attempt counts and the last successful compilation](Screenshots/TCE-14-DarkHistory-1.0.4.png)
-
-Double-click a session row or choose **View attempts...** to drill down. Select any attempt to inspect its output path, encoding settings, audio format, fades, runtime, frame count, decoding statistics, phase timings and recorded summary, as available. **Back to all sessions** returns to the group list without opening another editing session. Double-clicking an individual attempt opens its log folder. Click column headings to sort; the dialog remembers its window placement, per-view column widths and selected scope.
-
-![Current-session compilation attempts, with selected attempt details and log actions](Screenshots/TCE-10-CompileHistory-1.0.3.png)
-
-The catalog uses recorded full session paths (case-insensitive); moving or renaming a session may separate its earlier attempts. Older or untitled logs without a reliable association are displayed individually as **Unlinked** where a recognizable settings or summary file exists. Unknown dates or statuses are not invented. Logs without those files remain accessible using the compilation logs folder command.
-
-| Action | Behavior |
-| --- | --- |
-| Open log folder | Open the selected attempt's diagnostic folder |
-| View summary | Open its recorded summary report |
-| Open output folder | Open the destination folder when available |
-| Play video | Open the completed output using the registered video player when available |
-
-New compilation logs are organized under `%LOCALAPPDATA%\TrailCamEditor\CompileLogs` in uniquely named folders containing the session name and compilation start timestamp. Each run has its own folder; successful runs also have a corresponding session snapshot under `CompileHistory`.
-
-Compilation-level diagnostics include `settings.txt`, `plan.tsv`, `summary.txt` and, when applicable, `duration-warnings.txt`. Individual segment commands, encoder logs and validation diagnostics are placed in the `Segments` subfolder. The encoding progress watchdog helps stop stalled encoding processes; consult the summary and segment logs if a run fails.
+![Dark history window](Screenshots/TCE-14-DarkHistory.png)
 
 ## Keyboard shortcuts
 
 | Action | Shortcut |
 | --- | --- |
-| Select all rows with queue focus | Ctrl+A |
-| Play / pause | Space |
-| Mute | M |
-| Seek one second | Left / Right |
-| Approximate previous / next frame | Comma / Period |
-| Previous / next recording | Ctrl+Left / Ctrl+Right |
-| Arrival / departure | A / D |
-| Gap start / end / new gap | I / O / G |
-| Reset edits | R |
-| Accept / exclude | Enter / X |
-| Undo the last action | Ctrl+Z |
-| Redo | Ctrl+Y or Ctrl+Shift+Z |
-| Move selected rows in Manual mode with queue focus | Alt+Up / Alt+Down |
-| Cancel a manual drag | Esc |
-| New / open / save session | Ctrl+N / Ctrl+O / Ctrl+S |
-| Save session as | Ctrl+Shift+S |
+| Play/pause (when not focused on a button); mute | Space; M |
+| Seek back/forward one second | Left / Right |
+| Previous/next frame | Comma / Period |
+| Previous/next recording | Ctrl+Left / Ctrl+Right |
+| Arrival/departure | A / D |
+| Gap start/end/new gap | I / O / G |
+| Reset changes | R |
+| Accept/exclude and advance | Enter / X |
+| Undo/redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
+| Select multiple queue rows | Ctrl/Shift+click |
+| Move selection in manual order | Alt+Up / Alt+Down |
+| New/open/save/save as session | Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+Shift+S |
+
+See **Help → Keyboard shortcuts...** in the app.
 
 ## Troubleshooting
 
-- **Date order looks wrong** — The calendar reads file metadata. For footage named from the camera timestamp by TCO, use filename order.
-- **Date fades are grayed out** — For mixed filenames, switch to Calendar order. In filename order, check only the approved clips for valid timestamp names. You can [compile in any order](#fades-between-recording-dates) with date fades off.
-- **VLC missing or incompatible:** choose the installation folder of 64-bit VLC 3.x; restart when changing an active installation.
-- **FFmpeg missing:** select the folder containing both executable files.
-- **NVENC fails:** check GPU and driver, encoder support, worker limits and FFmpeg build. Choose a supported codec or fewer workers. CPU-only individual finalization is available; direct compilation is NVENC only.
-- **CUDA decoding fails or retries:** inspect the selected compilation's logs. TCE can retry with CPU decoding; disable CUDA or reduce workers if necessary. A compatible NVENC encoder is still required.
-- **Source duration mismatch:** confirm FFprobe is available and reopen the clip. TCE 1.0.1 and later can automatically omit a confirmed non-video tail in compatible plans. If a warning remains, inspect and adjust explicit markers or retained boundaries to actual video as necessary.
-- **Output already exists:** choose a new filename or folder; never assume it will overwrite a previous output.
+| Symptom | Action |
+| --- | --- |
+| VLC or FFmpeg not ready | Settings → Test dependencies; select 64-bit VLC 3.x and FFmpeg/FFprobe paths |
+| Session won't open | Confirm matching source fingerprints; relink originals. Check Windows default app for double-click |
+| NVENC reports unsupported codec | Check GPU and driver; use supported codec, fewer workers or CPU encoding |
+| CUDA decode/verification failed | Review the attempt logs and CPU fallback; try CPU mode or fewer workers |
+| Date fade unavailable | Check date eligibility and queue order; choose opening/closing fades when not eligible |
+| Duration discrepancy | Read the report; inspect explicit marks against actual video endpoint; save corrected session |
+| Output name already exists | Choose a new filename or destination; inspect rather than overwrite |
+| Compile/export ran out of space or was canceled | Check remaining staging and diagnostic logs before retrying |
 
-![TrailCam Editor 1.0.4.0 version and detected media tools](Screenshots/TCE-16-DarkAbout-1.0.4.png)
+![About TCE 2.0.0](Screenshots/TCE-09-About.png)

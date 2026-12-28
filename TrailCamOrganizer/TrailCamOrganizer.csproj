@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>TCO</AssemblyName>
+    <RootNamespace>TrailCamOrganizer</RootNamespace>
+    <Product>TrailCam Organizer</Product>
+    <Version>2.0.0</Version>
+    <ApplicationIcon>Assets/TCO.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TrailCam.Shared/TrailCam.Shared.csproj" />
+    <ProjectReference Include="../TrailCam.UI/TrailCam.UI.csproj" />
+    <Resource Include="Assets/TCO.ico" />
+  </ItemGroup>
+</Project>
