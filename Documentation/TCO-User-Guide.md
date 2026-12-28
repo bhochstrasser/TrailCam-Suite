@@ -1,65 +1,112 @@
-# TrailCam Organizer (TCO) — user guide
+# TrailCam Organizer (TCO) — 2.0 user guide
 
-[Home](../README.md) · [Installation](Installation.md) · [Dependencies](../DEPENDENCIES.md) · [Next: TrailCam Editor](TCE-User-Guide.md)
+[Home](../README.md) · [Installation](Installation.md) · [Dependencies](../DEPENDENCIES.md) · [Editor guide](TCE-User-Guide.md)
 
-TCO recovers chronological filenames from the timestamp printed in your video. It does not infer the time from filesystem metadata or upload timestamps. Version 1.0 supports `.mp4` recordings with a first-frame timestamp of the form `YYYY/MM/DD HH:MM:SS`.
+TCO gives recordings chronological filenames using the chosen timestamp source. You can review the proposed changes before copying, moving or renaming files. Use a backed-up source and Copy mode for your first batch.
 
-## 1. Configure the camera and tools
+![Organizer main window](Screenshots/TCO-01-Main.png)
 
-Open **Settings...**. Browse to `ffmpeg.exe` and `tesseract.exe` if necessary and click **Test dependencies**. Tesseract must have the English OCR data installed.
+## 1. Set up your camera and media tools
 
-Click **Load test video...** to display the first frame of a representative recording. Drag the yellow rectangle to cover the timestamp only. Resize using its eight handles, move it one pixel with the arrow keys (Shift moves 10 pixels), or enter X, Y, Width and Height directly. Coordinates refer to the source frame, not the scaled preview.
+Open **Settings...**. Confirm FFmpeg, FFprobe and Tesseract paths. **Use bundled tools** selects the suite's installed tools when complete; **Test dependencies** checks the actual tools and English OCR support. Browse to custom tools if needed, then save.
 
-![Camera profile and crop configuration](Screenshots/TCO-04-Settings.png)
+![Dependency test results](Screenshots/TCO-14-DependencyTest.png)
 
-Adjust Threshold (0–255) to improve recognition. Choose **Preview / Test OCR** to see the enhanced region and the detected date/time and proposed filename. Repeat with daylight and nighttime clips; verify the result visually. **Restore OCR defaults** restores the default crop and threshold, not a universal camera calibration.
+The main-window status tooltip also exposes dependency details and versions.
 
-![Successful OCR preview](Screenshots/TCO-05-OCRPreview.png)
+![Tool version and path tooltip](Screenshots/TCO-13-DependencyTooltip.png)
 
-The supplied `Misstech 1080p` profile starts at X=980, Y=1000, width=720, height=75, threshold=180. Other cameras or resolutions require their own calibration. Enter a descriptive profile name in the profile field and **Save**; use the profile dropdown on the main window to switch. Existing profiles can be loaded, updated or deleted (at least one must remain). Save changes to apply them.
+### Create or select a camera profile
 
-## 2. Select a batch
+Select a saved profile in Settings to load its calibration. Give a new profile a descriptive name and use **Save profile** to retain its crop, format and other calibration settings. Select **Save** to apply configuration to the main window. Cancel discards unapplied settings; use **Reload profile** to restore the saved calibration.
 
-![TCO main window](Screenshots/TCO-01-Main.png)
+![Camera profiles, timestamp source, tool paths and test-video crop](Screenshots/TCO-04-Settings.png)
 
-- Select the **Source folder** containing recordings. Enable **Include subfolders** if needed.
-- Choose a separate **Destination** for copy mode. The destination must already exist and cannot be inside the selected source tree.
-- Choose **Copy to destination** (recommended; original files remain unchanged) or **Rename in place** (changes original filenames, which may break existing projects).
-- Enable **Create source-named destination subfolder** to organize a copy batch into a folder named for the selected source folder. Nested source folders are not reproduced individually.
-- Select 1, 2, 4 or 8 worker threads. Begin with four and increase if useful.
+**Load test video...** displays the first frame of a representative clip. Drag the crop rectangle to isolate the timestamp. Resize with its eight handles, draw a new region, or move the region one pixel with the arrow keys (Shift moves ten). X, Y, Width and Height refer to source-frame pixels. Adjust threshold (0–255) and choose **Preview / Test OCR**.
 
-## 3. Scan and verify
+![Processed timestamp and OCR result](Screenshots/TCO-05-OCRPreview.png)
 
-Click **Scan Files**. The table fills as recordings are processed, with progress, elapsed time and estimated time remaining. Cancel if needed; a canceled or failed scan cannot be processed as a completed batch.
+The default Misstech 1080p calibration is a starting point, not a universal template. Test day/night samples, other resolutions and timestamp formats. Exclude temperature or unrelated text when practical. Reset OCR restores the defaults. Save camera-specific profiles after confirming the recognized date/time.
 
-![OCR scanning progress](Screenshots/TCO-02-Scanning.png)
+### Select a timestamp source
 
-Review timestamps, proposed filenames and status. Sort by clicking column headers. Double-click a row to open its original video in the Windows default player. Example: a timestamp `2026/06/01 19:16:07` becomes `2026-06-01_19-16-07.mp4`.
-
-![Completed scan: 93 successes](Screenshots/TCO-03-ScanComplete.png)
-
-The example shows 93 successes in 10.5 seconds on the development workstation. OCR is not infallible: check suspicious dates and times. For failed rows, adjust the crop or threshold and rescan; the application does not invent a timestamp. Changing the active profile or OCR settings invalidates the scan. **Export CSV** saves the scan results independently of later file operations.
-
-## 4. Process files
-
-After review, choose **Process Files...**, read the confirmation and proceed only if the operation and destination are correct. TCO skips OCR failures and existing target names rather than overwriting them. Identical proposed timestamps may represent distinct recordings; inspect any collision before discarding a file. Copy mode uses a temporary file and publishes it without replacing existing outputs.
-
-![Completed copy operation](Screenshots/TCO-06-ProcessComplete.png)
-
-Use **Open destination** to inspect the output and **Open operation log** to review copies, renames, skips or failures. Operation logs live in `%LOCALAPPDATA%\TrailCamOrganizer`; the export CSV is a separate scan report. Cancellation stops further work; it does not undo completed operations. Keep a backup, particularly before using rename-in-place mode.
-
-## 5. Continue to editing
-
-Select the newly named MP4 files in [TrailCam Editor](TCE-User-Guide.md). The sortable filename format puts recordings in chronological order without relying on the transfer timestamps.
-
-## Troubleshooting
-
-| Problem | What to check |
+| Source | Behavior |
 | --- | --- |
-| Executable not found | Browse to the actual FFmpeg/Tesseract executables and test dependencies. |
-| English OCR data missing | Install `eng` training data in the Tesseract distribution. |
-| Unrecognized timestamp | Correct crop/threshold; confirm the first frame has the supported date/time format. |
-| Name exists | Inspect the collision; use a different destination or resolve duplicate timestamps manually. |
-| Destination error | Select an accessible existing folder outside the source tree. |
+| On-screen timestamp (OCR) | Interpret the first-frame timestamp using the selected crop, threshold and format |
+| Embedded creation_time | Read available container, then video/audio stream timestamps |
+| File modification time | Use filesystem last-write time in Windows local time |
+| File creation time | Use filesystem creation time in Windows local time |
+| Embedded, then OCR | Try embedded first; use OCR if unavailable or invalid |
+| OCR, then embedded | Try OCR first; use embedded if unsuccessful |
 
-![TCO About dialog](Screenshots/TCO-07-About.png)
+For OCR choose or enter the format that matches the camera's actual timestamp, such as `yyyy/MM/dd HH:mm:ss`, `MM/dd/yyyy hh:mm:ss tt` or `yyyy-MM-ddTHH:mm:ss`. Use distinct fields for month and minute; separate variable-width fields and include AM/PM for 12-hour time. Invalid dates and out-of-range clock fields are reported, not guessed.
+
+For embedded dates select Windows local time (historical daylight saving), UTC, fixed UTC offset (minutes), or **As stored (no conversion)**. Local/UTC/fixed-offset conversion requires a source timestamp with explicit timezone information; do not assume an unknown camera offset. Filesystem times may reflect copying rather than recording.
+
+Choose **Compare timestamps** to inspect available OCR, embedded and filesystem results side by side. The comparison doesn't change the originals; inspect disagreements rather than assuming any source is correct.
+
+![Timestamp comparison report](Screenshots/TCO-11-CompareTimestamps.png)
+
+## 2. Select the batch and scan
+
+1. Choose **Source folder**. Enable **Include subfolders** if needed.
+2. For copy/move, choose a separate existing **Destination folder** outside the source. Optionally create a source-named destination subfolder. Nested source folders are not individually reproduced.
+3. Select 1, 2, 4 or 8 workers. Begin with a modest count and tune for your CPU, NAS and disk.
+4. Click **Scan recordings**. Auto-scroll follows incoming results; turn it off to inspect earlier rows. Cancel stops further work.
+
+![Parallel scan with progress and elapsed/remaining time](Screenshots/TCO-02-Scanning.png)
+
+Inspect successful and failed rows, original filename, proposed timestamp name, actual source, raw value, status and notes. Sort using column headers. A timestamp such as `2026/06/01 19:16:07` becomes `2026-06-01_19-16-07.mp4` for an MP4 source. Duplicate planned names are flagged even when the timestamp parses successfully. Correct settings and rescan if results look suspect; changing scan inputs invalidates the prior scan. **Export CSV** retains the scan report.
+
+![Completed scan and review table](Screenshots/TCO-03-ScanComplete.png)
+
+## 3. Process files safely
+
+| Operation | Behavior |
+| --- | --- |
+| Copy to destination (recommended) | Copy ordinary files without changing original bytes; retain originals |
+| Rename in place | Change original filenames, which may break projects referring to the old paths |
+| Move to destination | Copy, verify SHA-256, publish without overwrite, then attempt original removal |
+
+Choose the operation and click **Process files...**. Review the confirmation and destination. Only completed, reviewed scan results can be processed. Unexpected changes to source files, collisions and unresolved timestamps are skipped or reported.
+
+![Existing target protection](Screenshots/TCO-12-OverwriteProtection.png)
+
+TCO does not overwrite existing files or invent suffixes to resolve conflicting timestamp names. Test with disposable copies before using Move or Rename. If move deletion fails or cancellation intervenes, both copies may remain. Cancel is not a rollback. Copies preserve ordinary video bytes and timestamps, not necessarily every NTFS alternate stream or access control.
+
+![Completed processing with operation summary](Screenshots/TCO-06-ProcessComplete.png)
+
+Use **Open destination** and **Open operation log** to check final outcomes. The scan CSV and the operation log are separate audit records. If a log has an incomplete START entry, inspect both source and destination before retrying.
+
+## 4. Automatic recovery of supported malformed AVI
+
+Version 2.0 includes a built-in, independently developed recovery path for a specific malformed camera AVI signature (observed 1920×1080 H.264 at 25/30 fps, mono 16 kHz PCM, malformed auxiliary stream descriptors). It is not a general AVI repair tool.
+
+Load a representative AVI in Settings or scan it with your regular profile. TCO automatically detects and extracts supported primary streams into a temporary playable MP4. FFmpeg remuxes and FFprobe validates the recovered media. Unsupported/damaged files may still fail; ordinary AVI/MP4 follow their normal path.
+
+![Supported AVI calibration/recovery](Screenshots/TCO-09-AVIRecovery.png)
+
+For these recovered rows choose **Copy to destination**; TCO produces verified, timestamp-named MP4 copies rather than writing into the AVI. Recovered rows are skipped by Move/Rename. The original AVI is retained, original timestamps remain the source of metadata, and auxiliary streams are not included in the recovered output. Inspect the Note and operation log.
+
+![AVI recovery and copy completion](Screenshots/TCO-10-AVIRecoveryComplete.png)
+
+## 5. Preferences, troubleshooting and next steps
+
+TCO supports light/dark themes and persists windows, paths, profiles and preferences per Windows user. See [installation and migration](Installation.md).
+
+![Organizer light mode](Screenshots/TCO-08-LightMode.png)
+
+| Symptom | Check |
+| --- | --- |
+| Tool missing or OCR data unavailable | Settings → Test dependencies; select valid tool paths and English tessdata |
+| OCR fails or values are wrong | Crop, threshold, first-frame overlay and format; compare timestamps |
+| Timestamp conflicts | Review source dates and collisions before rescan; select a new destination if appropriate |
+| Destination not allowed | Use an existing accessible folder outside the source tree |
+| AVI rejected | Verify FFmpeg/FFprobe and recognized signature; preserve the source for separate recovery |
+| Copy/scan slower than expected | Compare worker counts; check disk/NAS load, tool paths and representative files |
+
+Local settings live under `%LOCALAPPDATA%\TrailCamSuite\TCO`; backups of recordings and scan/operation records are your responsibility. Local logs can contain personal paths; inspect before sharing.
+
+![About TCO 2.0.0](Screenshots/TCO-07-About.png)
+
+Once files are organized, load the MP4s into [TrailCam Editor](TCE-User-Guide.md) for chronological review.

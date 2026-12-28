@@ -1,57 +1,48 @@
-# Dependencies and third-party licenses
+# Dependencies — TrailCam Suite 2.0.0
 
 [Home](README.md) · [Installation](Documentation/Installation.md) · [Build](BUILD.md)
 
-TrailCam Suite installs only its own applications and installer-related files. Install third-party tools separately from trusted sources; no automatic downloading is performed by Setup.
+Both applications are native Windows x64 .NET 11 desktop applications using WPF. The installer publishes them self-contained and shares a single copy of applicable media tools. No Python or separate .NET runtime installation is required for the published apps.
 
-| Tool | Used by | Where to obtain it |
+## Runtime components
+
+| Component | Used by | Production package |
 | --- | --- | --- |
-| FFmpeg | TCO, TCE | [Official downloads](https://ffmpeg.org/download.html) (Windows builds linked there) |
-| FFprobe | TCE | Included with a suitable FFmpeg distribution |
-| Tesseract 5.x | TCO | [Tesseract installation guide](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md), [UB Mannheim Windows builds](https://github.com/UB-Mannheim/tesseract/wiki) |
-| VLC 3.x x64 | TCE | [VideoLAN Windows download](https://www.videolan.org/vlc/download-windows.html) |
-| NVIDIA driver and GPU | TCE direct compilation | [NVIDIA video encode/decode support matrix](https://developer.nvidia.com/video-encode-and-decode-gpu-support-matrix-new), [drivers](https://www.nvidia.com/Download/index.aspx) |
+| FFmpeg and FFprobe | Both applications (media inspection/processing; OCR frame extraction, recovery, exports and compilation) | Gyan Windows x64 full build 9.1 |
+| VLC/LibVLC | TCE embedded playback | VideoLAN portable Windows x64 3.0.24 |
+| Tesseract OCR | TCO on-screen timestamp recognition | Tested x64 runtime staged on the build machine, with English `eng.traineddata`; exact version in runtime manifest |
+| .NET runtime | Both WPF applications | Included in each self-contained publish output |
+| NVIDIA GPU/driver | Optional TCE hardware encoding/decoding/verification | Provided by the Windows system, not installed by the suite |
 
-TrailCam Suite 1.0.6 includes Editor 1.0.6.0 and Organizer 1.0.0.0. Undo, Redo, queue sorting and Dark Mode require no additional software.
+TCO can use embedded or filesystem timestamp modes without OCR for those files; individual features still require their applicable tools. TCE's LibVLC preview requires a compatible 64-bit VLC 3.x folder with DLLs and plugins. H.264/HEVC/AV1 encoding support depends on the FFmpeg build and selected CPU or GPU encoder. NVIDIA NVENC is optional; not every NVIDIA card supports every codec. CUDA decode/verification has CPU fallback; CPU encoding is selectable separately.
 
-## FFmpeg and FFprobe
+## Installed folders
 
-Extract a trusted Windows x64 build to a folder of your choice, for example `C:\Tools\ffmpeg`. The executables are often in its `bin` subfolder. Keep `ffmpeg.exe` and `ffprobe.exe` together for TCE. Optionally add that folder to your user PATH and reopen the application.
+The default installation root is `C:\Program Files\TrailCam Suite`. Relative to that root:
 
-Verify in PowerShell after adding PATH (or run the full executable paths):
-
-```powershell
-ffmpeg -version
-ffprobe -version
-ffmpeg -hide_banner -encoders | Select-String 'libx264|h264_nvenc|hevc_nvenc|av1_nvenc|aac'
+```text
+TrailCam Organizer\TCO.exe
+TrailCam Editor\TCE.exe
+Tools\FFmpeg\bin\ffmpeg.exe
+Tools\FFmpeg\bin\ffprobe.exe
+Tools\Tesseract\tesseract.exe
+Tools\Tesseract\tessdata\eng.traineddata
+Tools\VLC\libvlc.dll
+Tools\VLC\libvlccore.dll
+Tools\VLC\plugins\...
 ```
 
-TCO requires basic decoding, crop/gray/threshold filters and image output. TCE individual finalization needs `libx264` for CPU encoding and `h264_nvenc` for GPU encoding, plus AAC. Direct compilation requires the selected NVENC encoder and the FFmpeg video/audio filters and MP4/MOV muxers. Listing an encoder does **not** prove your hardware can run it. Test a short compilation before a large batch.
+Only selected components are installed. In each app, open Settings and use **Test dependencies**. Choose **Use bundled tools** to select the installed set, if complete, or use the Browse fields for existing compatible installations. Save to apply. Explicit saved paths are preserved; bundled tools can be restored when changing machines. FFprobe should be paired with FFmpeg. The OCR runtime uses adjacent English tessdata when available.
 
-## Tesseract OCR
+Setup does not modify PATH, install VLC globally, or execute independent third-party installers. Its optional `.tce` shell association registers only the suite's Editor. The online package verifies the pinned media archive hashes before installation; the offline variant verifies the same embedded archives.
 
-Install the Windows build and include the English language data (`eng`). The default location in TCO is `C:\Program Files\Tesseract-OCR\tesseract.exe`; browse to the actual executable if different. In TCO Settings choose **Test dependencies**; it runs version checks and confirms the `eng` language is available.
+## Upstream projects and licensing
 
-```powershell
-& 'C:\Program Files\Tesseract-OCR\tesseract.exe' --version
-& 'C:\Program Files\Tesseract-OCR\tesseract.exe' --list-langs
-```
+TrailCam Suite source: [MIT License](LICENSE). The media tools and runtime are separate components with their own licenses. This project does not relicense third-party code.
 
-## VLC
+- FFmpeg/FFprobe: [FFmpeg project](https://ffmpeg.org/) and [Gyan Windows builds](https://www.gyan.dev/ffmpeg/builds/). The production Full archive is associated with GPLv3; refer to its exact accompanying notices and source information.
+- VLC/LibVLC: [VideoLAN](https://www.videolan.org/vlc/), [upstream source](https://code.videolan.org/videolan/vlc). The engine is LGPL-licensed; the complete portable application includes additional components with their own licenses.
+- Tesseract and language data: [Tesseract](https://github.com/tesseract-ocr/tesseract), [tessdata](https://github.com/tesseract-ocr/tessdata). The Windows runtime can include separately licensed DLLs; consult its exact manifest and notices.
+- .NET: [Microsoft .NET](https://dotnet.microsoft.com/) and the runtime license/third-party notices supplied with the published output.
 
-Install 64-bit VLC **3.x**, not the 32-bit build or an incompatible major version. TCE loads the installed `libvlc.dll` dynamically; the directory must also have `libvlccore.dll` and `plugins`. TCE checks the version and initializes playback. Choose **VLC folder...** for a nonstandard installation. If changing a working VLC installation, restart TCE to apply the change.
-
-![TrailCam Editor 1.0.4.0 version and detected media tools](Documentation/Screenshots/TCE-16-DarkAbout-1.0.4.png)
-
-## License information
-
-| Dependency | License / terms | Integration |
-| --- | --- | --- |
-| FFmpeg and FFprobe | LGPL 2.1+ by default; GPL or other conditions depending on build. [FFmpeg legal information](https://ffmpeg.org/legal.html) | Separate executables |
-| Tesseract | Apache 2.0; check accompanying language data and Windows distribution notices. [Upstream project](https://github.com/tesseract-ocr/tesseract) | Separate executable |
-| VLC / LibVLC | VLC application generally GPL; LibVLC generally LGPL 2.1+; other components may differ. [VideoLAN legal information](https://www.videolan.org/legal.html) | Runtime-loaded installed DLLs |
-| Inno Setup 7 | Separate Inno Setup license and commercial-use terms; [official site](https://jrsoftware.org/inno-setup), [commercial licenses](https://jrsoftware.org/inno-setup/purchase) | Build tool and generated installer engine |
-| Microsoft MSVC runtime | Microsoft toolchain and redistribution terms | Intended static runtime in Release x64 |
-| NVIDIA drivers / codec support | NVIDIA and applicable third-party terms | Used by FFmpeg; not bundled |
-
-The [MIT license](LICENSE) applies to original TrailCam Suite software, not to third-party components. Review the licenses of the exact builds used, especially if redistributing third-party binaries or modifying the installer. Codec patent and licensing considerations may apply separately. This document is a dependency inventory, not a legal compliance certification.
+[Installer third-party notices](Installer/THIRD-PARTY-NOTICES.txt) records provider versions, sources and the pinned media checksums. For builds intended for public redistribution, review the exact binary distributions, required license/notice materials and applicable corresponding-source obligations before publishing. See the [installer build guide](Installer/README.md) for the public-release workflow. The settings and verification described here do not certify redistribution compliance.

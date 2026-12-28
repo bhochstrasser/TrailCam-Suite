@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="TrailCamOrganizer/TrailCamOrganizer.csproj" />
+  <Project Path="TrailCamEditor/TrailCamEditor.csproj" />
+  <Project Path="TrailCam.Shared/TrailCam.Shared.csproj" />
+  <Project Path="TrailCam.UI/TrailCam.UI.csproj" />
+  <Project Path="TrailCam.Tests/TrailCam.Tests.csproj" />
+</Solution>

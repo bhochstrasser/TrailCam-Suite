@@ -1,68 +1,91 @@
-# Installation and maintenance
+# Installing TrailCam Suite 2.0.0
 
-[Home](../README.md) · [Dependencies](../DEPENDENCIES.md)
+[Home](../README.md) · [Organizer](TCO-User-Guide.md) · [Editor](TCE-User-Guide.md) · [Dependencies](../DEPENDENCIES.md)
 
-## Install
+The unified installer installs either or both applications on Windows x64. Published applications are self-contained; there is no separate .NET runtime setup. Windows 10 22H2 (build 19045) or Windows 11 x64 is required.
 
-Suite release 1.0.6 includes TrailCam Organizer 1.0.0.0 and TrailCam Editor 1.0.6.0. Download `TrailCamSuite-1.0.6-x64-Setup.exe` and its matching `SHA256SUMS-1.0.6.txt` from the release page when available. The setup screenshots below illustrate the installation workflow; version labels in older examples may differ.
+## 1. Download and verify
 
-1. Obtain the x64 installer from [GitHub Releases](https://github.com/bhochstrasser/TrailCam-Suite/releases) when published, or [build it](../BUILD.md). Verify the published SHA-256 checksum if available. The initial installer is not assumed to be code-signed; if Windows warns about an unfamiliar publisher, verify its origin and checksum before deciding whether to proceed. Do not disable security protections.
-2. Close any running TrailCam applications. Run the installer and approve the administrator prompt for installation into Program Files. Normal application use does not require elevation.
-3. Choose an installation directory (default `C:\Program Files\TrailCam Suite`). Select both applications or either one independently.
+From [GitHub Releases](https://github.com/bhochstrasser/TrailCam-Suite/releases), download the v2.0.0 installer and its matching `.sha256.txt` file. The standard installer is `TrailCamSuite-2.0.0-Online-x64.exe`; selected FFmpeg and VLC archives are downloaded during setup. An offline variant, if provided, embeds those pinned archives.
 
-![Setup component selection](Screenshots/Setup-02-Components.png)
+In PowerShell from your download folder:
 
-4. Choose optional desktop shortcuts. If installing TCE, leave file association selected to register it as a handler for `.tce` sessions.
+```powershell
+Get-FileHash .\TrailCamSuite-2.0.0-Online-x64.exe -Algorithm SHA256
+Get-Content .\TrailCamSuite-2.0.0-Online-x64.exe.sha256.txt
+```
 
-![Additional tasks](Screenshots/Setup-03-Tasks.png)
+Compare the hash exactly (case-insensitive). If it differs, do not run the file. Use the release's matching filename if you downloaded a different variant. Keep enough space for the apps, media tools and extraction.
 
-5. Setup checks locations of external tools relevant to the selected applications. A missing-location advisory does not block installation. Install required tools separately or configure existing custom paths inside the applications. Setup does not test versions, architecture, language data, codecs or GPU compatibility.
+## 2. Install
 
-![Missing dependency location advisory](Screenshots/Setup-04-Dependencies.png)
+Run the verified EXE and approve Windows elevation for the installation. Review the project license.
 
-6. Complete installation; optionally launch the installed applications. The [MIT license](../LICENSE) is installed alongside the executables.
+![License agreement](Screenshots/Setup-01-License.png)
 
-![Completion page](Screenshots/Setup-05-Complete.png)
+Choose the installation location; the default is `C:\Program Files\TrailCam Suite`. Reinstalling shows the previous location by default; keep that location when upgrading.
 
-![MIT license text](Screenshots/Setup-01-License.png)
+![Select destination location](Screenshots/Setup-08-Destination.png)
 
-## Launch and configure
+**Important for 1.x users:** Setup does not install over an unmarked nonempty directory. If the default directory contains the original C++ suite, uninstall 1.x first or choose a separate empty folder to keep the old and new versions side by side. Back up your sessions, original media and user data first. Close both apps before installing.
 
-Find **TrailCam Suite** in the Start menu. TCO and TCE have their own shortcuts and executables (`TCO.exe` and `TCE.exe`).
+![Protection against overwriting a legacy installation](Screenshots/Setup-13-LegacyProtection.png)
 
-![Start menu application group](Screenshots/Setup-06-StartMenu.png)
+Select both applications, Organizer only, Editor only, or a custom selection. FFmpeg/FFprobe is shared; VLC is for Editor playback; Tesseract with English data is for Organizer OCR. Deselect a dependency only if you plan to configure a compatible external copy.
 
-Use the [TCO guide](TCO-User-Guide.md) and [TCE guide](TCE-User-Guide.md) to configure dependencies and begin using the applications. If `.tce` files do not open in TCE automatically, right-click a session, choose **Open with**, select TrailCam Editor and make it the default if desired. Setup registers the handler but does not override an existing Windows default.
+![Select applications and shared tools](Screenshots/Setup-02-Components.png)
 
-## Upgrade and uninstall
+Under Additional Tasks, optionally create desktop shortcuts. When Editor is selected, tick **Register TrailCam Editor for .tce session files** to add the 2.x association.
 
-Close both applications before upgrades or uninstall. To upgrade, run the newer installer over the existing installation. Keep the same installation directory and select the components you want. Changing selections in an existing installation may leave previously installed components; uninstall and reinstall if switching to only one application.
+![Additional Tasks and optional .tce file association](Screenshots/Setup-03-Tasks.png)
 
-To uninstall, use **Settings > Apps > Installed apps > TrailCam Suite > Uninstall** or the Start menu uninstall shortcut.
+The registration adds an Open With choice and sets the default only if no machine default exists. If Windows or a legacy version already has a default, choose the new Editor using **Open with → Choose another app** and set it as your preferred default if desired. It is not necessary to register files in order to open sessions from TCE.
 
-![TrailCam Suite in Installed Apps](Screenshots/Setup-07-InstalledApps.png)
+Review the installation summary and click Install.
 
-The installer removes its recorded application files, shortcuts and association registrations; it does not intentionally delete personal data. Do not store recordings or sessions in the program installation folder. Back up your user data before upgrades and uninstallation.
+![Ready to install](Screenshots/Setup-09-ReadyToInstall.png)
 
-| Data | Location |
-| --- | --- |
-| TCO settings, profiles, operation logs | `%LOCALAPPDATA%\TrailCamOrganizer` |
-| TCE preferences, recent sessions | `HKCU\Software\TrailCamEditor` |
-| TCE history and recovery | `%LOCALAPPDATA%\TrailCamEditor\History`, `CompileHistory`, `Recovery` |
-| TCE logs | `%LOCALAPPDATA%\TrailCamEditor\RenderLogs`, `CompileLogs`, `Playback.log` |
-| Recordings, named sessions, outputs and CSV exports | User-selected folders |
+The online installer downloads the selected version-pinned FFmpeg and VLC archives, verifies SHA-256 checksums and extracts them into temporary storage before installing program files. Offline setup extracts and verifies embedded archives. The usual Tesseract runtime is staged in the package when built. Setup does not install separate global media players or change PATH. No separate reuse/verification confirmation is needed.
 
-TCE starts in Light Mode when no theme preference exists. Choose **Edit > Dark Mode** to switch immediately. The setting is saved for your Windows account.
+![Preparing selected media tools](Screenshots/Setup-04-Dependencies.png)
 
-Upgrading to TCE 1.0.6 leaves existing saved sessions, preferences and compilation history in place. TCE opens older sessions. When a save upgrades a session to format 3 or 4, TCE first creates a backup beside it. To share a session with TCE 1.0.4, choose filename order A to Z and save a new copy. See [session compatibility](TCE-User-Guide.md#session-compatibility).
+Finish the installation. The completion page offers optional launch actions for the installed applications.
 
-**Reports > Compilation history... > All sessions** reads existing local compilation logs; older records without reliable session information may appear as **Unlinked**. The activity buffer preference defaults to two seconds until changed, and existing edited or reviewed clips retain their stored buffer. See the [TCE user guide](TCE-User-Guide.md) for details.
+![Installation complete](Screenshots/Setup-05-Complete.png)
 
-## Troubleshooting
+Find installed apps and the uninstaller in the Start menu. Desktop shortcuts appear only if selected.
 
-- **Setup cannot detect a tool:** check the tool is installed and configure its real location in the application. Setup PATH may differ from your own, and the check does not inspect saved custom paths.
-- **Uninstall leaves files behind:** close both apps, inspect the remaining folder, and remove only confirmed leftover installer files if safe. Never recursively delete a folder containing personal data. A previous incomplete uninstall may leave an untracked executable. If needed inspect the uninstall log; the script enables uninstall logging.
-- **Application fails to launch:** confirm Windows x64, install the correct build and check the runtime/build configuration. The intended Release builds use static MSVC runtime linking, but a fully fresh OS test has not been completed.
-- **File association missing:** choose TCE through Open with or reinstall with the association task selected.
+![TrailCam Suite Start menu entries](Screenshots/Setup-06-StartMenu.png)
 
-For issues, provide the application version, Windows version, selected components and sanitized logs. See [GitHub Issues](https://github.com/bhochstrasser/TrailCam-Suite/issues).
+Windows Installed apps displays the suite entry.
+
+![TrailCam Suite in Installed apps](Screenshots/Setup-07-InstalledApps.png)
+
+## 3. First launch and migration
+
+Each application stores production 2.x settings per Windows account under:
+
+```text
+%LOCALAPPDATA%\TrailCamSuite\TCO
+%LOCALAPPDATA%\TrailCamSuite\TCE
+```
+
+On first launch, the apps may offer migration when compatible 2.0 development settings or known legacy AppData history are detected. Accept to copy supported settings/history where available; decline to start fresh. The source folders are not deleted or moved. Legacy registry preferences are not imported, and unsupported legacy recovery snapshots stay in their old folders. Compatible 2.0 saved tool paths remain in use, with beta-bundled paths remapped when available.
+
+![Organizer first-launch migration](Screenshots/Setup-10-TCOMigration.png)
+
+![Editor first-launch migration](Screenshots/Setup-11-TCEMigration.png)
+
+If you installed beta separately, close and uninstall beta while retaining its user data before installing production. Confirm that your intended profiles/tools/history are present; recalibrate or reselect settings as needed. TCE can reopen compatible older .tce sessions using the original recordings or verified relinked paths.
+
+## 4. Verify tools
+
+The default shared folder is `<installation directory>\Tools`. Each application's Settings supports **Test dependencies**, custom paths and **Use bundled tools** when complete. See [Dependencies](../DEPENDENCIES.md). Run the checks, then scan a small representative batch in Organizer and open a recording in Editor. Try double-clicking a known saved .tce file if registered.
+
+## 5. Upgrade, repair and uninstall
+
+Close both applications before rerunning Setup. For 2.x reinstall/upgrade use the existing directory. Use Windows **Settings → Apps → Installed apps → TrailCam Suite → Uninstall**, or the Start menu Uninstall entry. The installer owns its tracked files, does not remove separate 1.x apps or global tool installs, and retains per-user data and source media. Uninstall removes the suite's optional 2.x association without deleting another application's default; Windows may retain an existing per-user default choice.
+
+Back up session files, settings, profiles, logs and source recordings before major changes. To clean user settings manually, first close the apps and rename/copy the relevant LocalAppData folder rather than deleting it without a backup.
+
+For source builds, online/offline packaging and validation see [BUILD.md](../BUILD.md) and [Installer build and deployment](../Installer/README.md).

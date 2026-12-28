@@ -1,0 +1,43 @@
+TrailCam Suite 2.0.0 - third-party components
+
+TrailCam Suite source is MIT licensed. Dependencies are independently licensed;
+the suite license does not relicense them.
+
+FFmpeg/FFprobe 9.1 Full Windows x64 static build by Gyan Doshi
+Provider: https://github.com/GyanD/codexffmpeg/releases/tag/9.1
+Build information: https://www.gyan.dev/ffmpeg/builds/
+Upstream source: https://ffmpeg.org/download.html
+Provider identifies static full builds as GPLv3. The complete upstream
+archive is retained on installation, including accompanying notices.
+Exact archive SHA-256:
+1a86f2c8b51b4990ae9a0b0f8bd4f345f5c79389d293ac3fda128a58ec507b16
+
+VLC 3.0.24 x64 portable package by VideoLAN
+Provider: https://download.videolan.org/pub/vlc/3.0.24/win64/
+Source: https://code.videolan.org/videolan/vlc
+License guidance: https://docs.videolan.me/vlc-user/en/support/faq/legalconcerns.html
+LibVLC engine: LGPL; VLC application and some included modules/dependencies
+have other licenses including GPL. The entire portable package is installed
+with its accompanying notices. No independent VLC installation is modified.
+Exact archive SHA-256:
+1ed59c09152e78aff84663fa76efab26057716576db74332858810e5ef54ae1f
+
+Tesseract OCR and English trained data (if selected)
+Upstream: https://github.com/tesseract-ocr/tesseract
+Language data: https://github.com/tesseract-ocr/tessdata
+Tesseract and the upstream trained data are Apache-2.0 licensed. The Windows
+distribution may contain libraries under additional licenses. The build
+records the exact staged runtime version and per-file hashes and copies
+available accompanying license notices. Review the exact distribution and
+include complete corresponding notices and sources as applicable before
+public redistribution.
+
+.NET runtime and other files
+Self-contained .NET Windows x64 publish output includes separately licensed
+Microsoft and other runtime components. Preserve the generated license and
+third-party notices in each application folder.
+
+This notice summarizes the third-party components used by TrailCam Suite.
+Each component remains subject to its respective license terms. This notice
+is not a substitute for the accompanying license notices or applicable
+source-distribution obligations.

@@ -1,0 +1,155 @@
+<Window x:Class="TrailCamOrganizer.SettingsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="TrailCam Organizer — Settings" Icon="Assets/TCO.ico"
+ Width="1150" Height="850" MinWidth="850" MinHeight="600" WindowStartupLocation="CenterOwner"
+ Style="{StaticResource {x:Type Window}}">
+ <Window.Resources>
+   <Style TargetType="TextBox">
+     <Setter Property="Background" Value="{DynamicResource WindowBrush}"/>
+     <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+     <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+     <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+     <Setter Property="Padding" Value="6,4"/>
+     <Setter Property="VerticalContentAlignment" Value="Center"/>
+   </Style>
+ </Window.Resources>
+ <Grid Margin="20">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <StackPanel Margin="0,0,0,12">
+     <TextBlock Text="Settings" FontSize="26" FontWeight="SemiBold"/>
+     <TextBlock Text="Camera profiles, timestamp recognition and test video." Style="{StaticResource MutedText}"/>
+   </StackPanel>
+   <Grid Grid.Row="1" x:Name="SettingsControls">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+       <StackPanel>
+         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Padding="12" Margin="0,0,0,10">
+           <StackPanel>
+             <TextBlock Text="Dependencies" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+             <TextBlock Text="FFmpeg" Style="{StaticResource MutedText}"/>
+             <DockPanel Margin="0,4,0,8">
+               <Button DockPanel.Dock="Right" Content="Browse..." Click="BrowseFf" Margin="6,0,0,0"/>
+               <TextBox x:Name="FfBox"/>
+             </DockPanel>
+             <TextBlock x:Name="FfVersion" Text="Not tested" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+             <TextBlock Text="Tesseract" Style="{StaticResource MutedText}"/>
+             <DockPanel Margin="0,4,0,8">
+               <Button DockPanel.Dock="Right" Content="Browse..." Click="BrowseTess" Margin="6,0,0,0"/>
+               <TextBox x:Name="TessBox"/>
+             </DockPanel>
+             <TextBlock x:Name="TessVersion" Text="Not tested" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+             <TextBlock Text="FFprobe (blank = auto)" Style="{StaticResource MutedText}"/>
+             <DockPanel Margin="0,4,0,8">
+               <Button DockPanel.Dock="Right" Content="Browse..." Click="BrowseProbe" Margin="6,0,0,0"/>
+               <TextBox x:Name="ProbeBox"/>
+             </DockPanel>
+             <TextBlock x:Name="ProbeVersion" Text="Not tested" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+             <TextBlock x:Name="ProbeAutoPath" Visibility="Collapsed" Style="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Margin="0,-3,0,8"/>
+             <Button Content="Test dependencies" Click="TestDependencies" HorizontalAlignment="Left"/>
+             <Button x:Name="BundledToolsButton" Content="Use bundled tools" Click="UseBundledTools" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+           </StackPanel>
+         </Border>
+         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Padding="12" Margin="0,0,0,10">
+           <StackPanel>
+             <TextBlock Text="Camera profiles" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+             <ComboBox x:Name="ProfileBox" SelectionChanged="ProfileSelectionChanged" Margin="0,0,0,7" ToolTip="Selecting a profile loads its saved calibration. Select Save to apply."/>
+             <WrapPanel Margin="0,0,0,7">
+               <Button Content="Reload profile" Click="LoadProfile" Margin="0,0,6,0"/>
+               <Button Content="Delete" Click="DeleteProfile"/>
+             </WrapPanel>
+             <TextBlock Text="Profile name" Style="{StaticResource MutedText}"/>
+             <TextBox x:Name="ProfileName" Margin="0,3,0,7"/>
+             <Button Content="Save profile" Click="SaveProfile" HorizontalAlignment="Left"/>
+           </StackPanel>
+         </Border>
+         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Padding="12">
+           <StackPanel>
+             <TextBlock Text="Timestamp source" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+             <ComboBox x:Name="SourceTypeBox" SelectionChanged="SourceTypeChanged" Margin="0,0,0,8">
+               <ComboBoxItem Content="On-screen timestamp (OCR)"/>
+               <ComboBoxItem Content="Embedded creation_time"/>
+               <ComboBoxItem Content="File modification time"/>
+               <ComboBoxItem Content="File creation time"/>
+               <ComboBoxItem Content="Embedded, then OCR"/>
+               <ComboBoxItem Content="OCR, then embedded"/>
+             </ComboBox>
+             <TextBlock Text="OCR format (editable)" Style="{StaticResource MutedText}"/>
+             <TextBox x:Name="FormatBox" TextChanged="RecognitionTextChanged" Margin="0,4,0,4" ToolTip="Use yyyy plus MM/M, dd/d, HH/H or hh/h, mm/m, ss/s and tt for 12-hour clock."/>
+             <ComboBox x:Name="FormatPresets" SelectionChanged="FormatSelected" Margin="0,0,0,10">
+               <ComboBoxItem Content="yyyy/MM/dd HH:mm:ss"/>
+               <ComboBoxItem Content="yyyy-MM-dd HH:mm:ss"/>
+               <ComboBoxItem Content="MM/dd/yyyy HH:mm:ss"/>
+               <ComboBoxItem Content="dd/MM/yyyy HH:mm:ss"/>
+               <ComboBoxItem Content="MM/dd/yyyy hh:mm:ss tt"/>
+               <ComboBoxItem Content="dd.MM.yyyy HH:mm:ss"/>
+               <ComboBoxItem Content="M/d/yyyy h:m:s tt"/>
+               <ComboBoxItem Content="yyyy-MM-ddTHH:mm:ss"/>
+             </ComboBox>
+             <TextBlock Text="Metadata timezone" Style="{StaticResource MutedText}"/>
+             <ComboBox x:Name="ZoneBox" SelectionChanged="ZoneChanged" Margin="0,4,0,8">
+               <ComboBoxItem Content="Windows local time (historical DST)"/>
+               <ComboBoxItem Content="UTC"/>
+               <ComboBoxItem Content="Fixed UTC offset"/>
+               <ComboBoxItem Content="As stored (no conversion)"/>
+             </ComboBox>
+             <DockPanel>
+               <TextBlock Text="Offset (minutes)" DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"/>
+               <TextBox x:Name="OffsetBox" TextChanged="RecognitionTextChanged"/>
+             </DockPanel>
+             <TextBlock Text="Embedded tags use container, video, then audio priority. Local/UTC/offset conversion requires an explicit timezone." TextWrapping="Wrap" Style="{StaticResource MutedText}" Margin="0,8,0,0"/>
+           </StackPanel>
+         </Border>
+       </StackPanel>
+     </ScrollViewer>
+
+     <Grid Grid.Column="2">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <DockPanel Margin="0,0,0,8">
+         <Button DockPanel.Dock="Left" Content="Load test video..." Click="LoadTestVideo" Margin="0,0,8,0"/>
+         <Button DockPanel.Dock="Left" Content="Reload" Click="ReloadVideo" Margin="0,0,8,0"/>
+         <TextBlock x:Name="VideoLabel" Text="No test video loaded" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Style="{StaticResource MutedText}"/>
+       </DockPanel>
+       <Border Grid.Row="1" Background="#080C10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
+         <Grid x:Name="PreviewHost">
+           <Image x:Name="RawFrame" Stretch="Uniform"/>
+           <TextBlock x:Name="FramePlaceholder" Text="Load a test video to configure the crop region" Foreground="#E1E7EC" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12"/>
+           <Canvas x:Name="CropCanvas" Background="Transparent" ClipToBounds="True" Focusable="True"
+                   SizeChanged="PreviewSizeChanged" MouseLeftButtonDown="CropDown" MouseMove="CropMove"
+                   MouseLeftButtonUp="CropUp" LostMouseCapture="CropLostCapture" PreviewKeyDown="CropKey"/>
+         </Grid>
+       </Border>
+       <StackPanel Grid.Row="2" Margin="0,8,0,8">
+         <TextBlock Text="Drag the box, any of its eight handles, or draw a new region. Arrow keys move (Shift = 10 pixels)." Style="{StaticResource MutedText}" TextWrapping="Wrap"/>
+         <WrapPanel Margin="0,5,0,0">
+           <StackPanel Width="64" Margin="0,0,8,0"><TextBlock Text="X"/><TextBox x:Name="CropX" TextChanged="CropTextChanged"/></StackPanel>
+           <StackPanel Width="64" Margin="0,0,8,0"><TextBlock Text="Y"/><TextBox x:Name="CropY" TextChanged="CropTextChanged"/></StackPanel>
+           <StackPanel Width="70" Margin="0,0,8,0"><TextBlock Text="Width"/><TextBox x:Name="CropWidth" TextChanged="CropTextChanged"/></StackPanel>
+           <StackPanel Width="70" Margin="0,0,8,0"><TextBlock Text="Height"/><TextBox x:Name="CropHeight" TextChanged="CropTextChanged"/></StackPanel>
+           <StackPanel Width="80" Margin="0,0,8,0"><TextBlock Text="Threshold"/><TextBox x:Name="CropThreshold" TextChanged="CropTextChanged"/></StackPanel>
+           <Button Content="Reset OCR" Click="ResetCrop" VerticalAlignment="Bottom"/>
+         </WrapPanel>
+       </StackPanel>
+       <Border Grid.Row="3" Background="#080C10" CornerRadius="5" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="4">
+         <Image x:Name="EnhancedFrame" Stretch="Uniform"/>
+       </Border>
+       <StackPanel Grid.Row="4" Margin="0,8,0,0">
+         <WrapPanel>
+           <Button Content="Preview / Test OCR" Click="PreviewOcr" Margin="0,0,8,4"/>
+           <Button Content="Compare timestamps" Click="Compare" Margin="0,0,8,4"/>
+         </WrapPanel>
+         <TextBlock x:Name="OcrOutput" TextWrapping="Wrap"/>
+         <TextBlock x:Name="MetadataOutput" TextWrapping="Wrap"/>
+         <TextBlock x:Name="ComparisonOutput" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"/>
+       </StackPanel>
+     </Grid>
+   </Grid>
+   <DockPanel Grid.Row="2" Margin="0,12,0,0">
+     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+       <Button x:Name="SaveButton" Content="Save" Click="Save" Margin="8,0,0,0"/>
+       <Button x:Name="CancelButton" Content="Cancel" Click="Cancel" Margin="8,0,0,0"/>
+     </StackPanel>
+     <TextBlock x:Name="Status" Text="Ready" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+   </DockPanel>
+ </Grid>
+</Window>
